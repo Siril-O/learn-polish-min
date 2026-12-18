@@ -52,7 +52,7 @@ export const learningPlan = {
         id,
         id,
         'available',
-        `${id[0].toUpperCase()}${id.slice(1)} — podstawy`,
+        `${{ dopelniacz: 'Dopełniacz', narzednik: 'Narzędnik' }[id] || id[0].toUpperCase() + id.slice(1)} — podstawy`,
         `${id[0].toUpperCase()}${id.slice(1)} — основи`,
       ),
     ),

@@ -108,6 +108,11 @@ export default function Verbs({ practice, initialVerbId }) {
       )?.id || '',
   );
   const [gender, setGender] = useState('masculine');
+  const [tense, setTense] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
+      ? 'present'
+      : 'all',
+  );
   const matches = matchingVerbs(query);
   const selected = matches.find((verb) => verb.id === selectedId) || matches[0];
 
@@ -197,27 +202,50 @@ export default function Verbs({ practice, initialVerbId }) {
               </button>
             )}
           </div>
-          <fieldset className="mb-3">
-            <legend className="form-label fs-6">{text.gender}</legend>
-            <div className="d-flex flex-wrap gap-2">
-              {['masculine', 'feminine'].map((value) => (
-                <React.Fragment key={value}>
-                  <input
-                    type="radio"
-                    className="btn-check"
-                    name={`${id}-gender`}
-                    id={`${id}-${value}`}
-                    value={value}
-                    checked={gender === value}
-                    onChange={() => setGender(value)}
-                  />
-                  <label className="btn btn-outline-secondary text-wrap" htmlFor={`${id}-${value}`}>
-                    {text[value]}
-                  </label>
-                </React.Fragment>
-              ))}
-            </div>
-          </fieldset>
+          <label className="form-label" htmlFor={`${id}-tense`}>
+            {language === 'pl' ? 'Pokaż czas' : 'Показати час'}
+          </label>
+          <select
+            id={`${id}-tense`}
+            className="form-select mb-3"
+            value={tense}
+            onChange={(event) => setTense(event.target.value)}
+          >
+            <option value="all">
+              {language === 'pl' ? 'Porównaj wszystkie czasy' : 'Порівняти всі часи'}
+            </option>
+            {['present', 'past', 'future'].map((value) => (
+              <option key={value} value={value}>
+                {text[value]}
+              </option>
+            ))}
+          </select>
+          {(tense === 'all' || tense === 'past') && (
+            <fieldset className="mb-3">
+              <legend className="form-label fs-6">{text.gender}</legend>
+              <div className="d-flex flex-wrap gap-2">
+                {['masculine', 'feminine'].map((value) => (
+                  <React.Fragment key={value}>
+                    <input
+                      type="radio"
+                      className="btn-check"
+                      name={`${id}-gender`}
+                      id={`${id}-${value}`}
+                      value={value}
+                      checked={gender === value}
+                      onChange={() => setGender(value)}
+                    />
+                    <label
+                      className="btn btn-outline-secondary text-wrap"
+                      htmlFor={`${id}-${value}`}
+                    >
+                      {text[value]}
+                    </label>
+                  </React.Fragment>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div
             className="table-responsive mb-4"
             role="region"
@@ -231,9 +259,9 @@ export default function Verbs({ practice, initialVerbId }) {
               <thead className="table-light">
                 <tr>
                   <th scope="col">{text.person}</th>
-                  <th scope="col">{text.present}</th>
-                  <th scope="col">{text.past}</th>
-                  <th scope="col">{text.future}</th>
+                  {(tense === 'all' || tense === 'present') && <th scope="col">{text.present}</th>}
+                  {(tense === 'all' || tense === 'past') && <th scope="col">{text.past}</th>}
+                  {(tense === 'all' || tense === 'future') && <th scope="col">{text.future}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -242,75 +270,85 @@ export default function Verbs({ practice, initialVerbId }) {
                     <th scope="row" lang="pl" className="text-nowrap">
                       {person}
                     </th>
-                    <td lang="pl">{selected.present[index]}</td>
-                    <td lang="pl">
-                      <PastForm verb={selected} index={index} gender={gender} />
-                    </td>
-                    <td lang="pl">{selected.future[index]}</td>
+                    {(tense === 'all' || tense === 'present') && (
+                      <td lang="pl">{selected.present[index]}</td>
+                    )}
+                    {(tense === 'all' || tense === 'past') && (
+                      <td lang="pl">
+                        <PastForm verb={selected} index={index} gender={gender} />
+                      </td>
+                    )}
+                    {(tense === 'all' || tense === 'future') && (
+                      <td lang="pl">{selected.future[index]}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <h3 className="fs-5">{text.aspect}</h3>
-          <p className="mb-2">
-            {selected.aspect.partner ? (
-              <>
-                {text.partner}: <strong lang="pl">{selected.aspect.partner}</strong>
-              </>
-            ) : (
-              text.noPartner
-            )}
-          </p>
-          <p>{selected.aspect.note[language]}</p>
-          <h3 className="fs-5 mt-4">{text.government}</h3>
-          {selected.government.length ? (
-            <div
-              className="table-responsive mb-4"
-              role="region"
-              aria-label={text.government}
-              tabIndex={0}
-            >
-              <table className="table table-bordered align-middle mb-0">
-                <caption className="visually-hidden">
-                  {selected.infinitive} — {text.government}
-                </caption>
-                <thead className="table-light">
-                  <tr>
-                    <th scope="col">{text.construction}</th>
-                    <th scope="col">{text.question}</th>
-                    <th scope="col">{text.case}</th>
-                    <th scope="col">{text.example}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selected.government.map((item, index) => (
-                    <tr key={`${item.construction}-${index}`}>
-                      <th scope="row" lang="pl">
-                        {item.construction}
-                      </th>
-                      <td lang="pl">{item.question}</td>
-                      <td>{item.case[language]}</td>
-                      <td lang="pl">{item.example}</td>
+          <details className="reference-section">
+            <summary>{text.aspect}</summary>
+            <p className="mb-2">
+              {selected.aspect.partner ? (
+                <>
+                  {text.partner}: <strong lang="pl">{selected.aspect.partner}</strong>
+                </>
+              ) : (
+                text.noPartner
+              )}
+            </p>
+            <p>{selected.aspect.note[language]}</p>
+          </details>
+          <details className="reference-section">
+            <summary>{text.government}</summary>
+            {selected.government.length ? (
+              <div
+                className="table-responsive mb-4"
+                role="region"
+                aria-label={text.government}
+                tabIndex={0}
+              >
+                <table className="table table-bordered align-middle mb-0">
+                  <caption className="visually-hidden">
+                    {selected.infinitive} — {text.government}
+                  </caption>
+                  <thead className="table-light">
+                    <tr>
+                      <th scope="col">{text.construction}</th>
+                      <th scope="col">{text.question}</th>
+                      <th scope="col">{text.case}</th>
+                      <th scope="col">{text.example}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p>{text.noGovernment}</p>
-          )}
+                  </thead>
+                  <tbody>
+                    {selected.government.map((item, index) => (
+                      <tr key={`${item.construction}-${index}`}>
+                        <th scope="row" lang="pl">
+                          {item.construction}
+                        </th>
+                        <td lang="pl">{item.question}</td>
+                        <td>{item.case[language]}</td>
+                        <td lang="pl">{item.example}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p>{text.noGovernment}</p>
+            )}
+          </details>
           {selected.notes[language] && (
-            <>
-              <h3 className="fs-5">{text.notes}</h3>
+            <details className="reference-section">
+              <summary>{text.notes}</summary>
               <p>{selected.notes[language]}</p>
-            </>
+            </details>
           )}
         </>
       )}
       {verbSources.length > 0 && (
-        <>
-          <h3 className="fs-5 mt-4">{text.sources}</h3>
+        <details className="reference-section">
+          <summary>{text.sources}</summary>
           <ul className="source-list">
             {verbSources.map((source) => (
               <li key={source.url}>
@@ -320,7 +358,7 @@ export default function Verbs({ practice, initialVerbId }) {
               </li>
             ))}
           </ul>
-        </>
+        </details>
       )}
     </section>
   );

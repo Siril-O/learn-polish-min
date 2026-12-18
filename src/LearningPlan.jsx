@@ -1,79 +1,170 @@
-import React, { useState } from 'react';
-import { ListChecks } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowRight, Flag } from 'lucide-react';
 import { useLanguage } from './interface-language.js';
 import { learningPlan } from './learning-plan.js';
-import { grammarExercises } from './content/index.js';
 
-export default function LearningPlan({ openTopic, practice }) {
+export default function LearningPlan({ openTopic }) {
   const language = useLanguage();
-  const [level, setLevel] = useState('A1');
+  const [level, setLevel] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('polski-praktyka:plan-level');
+      return ['A1', 'A2', 'B1'].includes(saved) ? saved : 'A1';
+    } catch {
+      return 'A1';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('polski-praktyka:plan-level', level);
+    } catch {
+      /* The map works without storage. */
+    }
+  }, [level]);
   const pl = language === 'pl';
-  const labels = pl
-    ? { available: 'Dostępne', partial: 'Częściowo', missing: 'Brak materiału' }
-    : { available: 'Є матеріал', partial: 'Частково', missing: 'Немає матеріалу' };
+  const [columns, setColumns] = useState(() =>
+    window.matchMedia('(max-width: 600px)').matches ? 2 : 3,
+  );
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 600px)');
+    const update = () => setColumns(query.matches ? 2 : 3);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const items = learningPlan[level];
+  const rows = Math.ceil(items.length / columns);
+  const position = (index) => {
+    const row = Math.floor(index / columns);
+    const slot = index % columns;
+    return { row, column: row % 2 ? columns - 1 - slot : slot };
+  };
+  let path = '';
+  items.forEach((item, index) => {
+    const { row, column } = position(index);
+    const x = ((column + 0.5) * 1000) / columns;
+    const y = row * 240 + 38;
+    if (!index) path = `M ${x} ${y}`;
+    else if (index % columns) path += ` L ${x} ${y}`;
+    else {
+      const outside = row % 2 ? 990 : 10;
+      path += ` C ${outside} ${y - 240} ${outside} ${y} ${x} ${y}`;
+    }
+  });
+  const stages = {
+    A1: pl ? 'Pierwsze zdania' : 'Перші речення',
+    A2: pl ? 'Coraz więcej swobody' : 'Більше впевненості',
+    B1: pl ? 'Samodzielna wypowiedź' : 'Самостійне мовлення',
+  };
   return (
-    <>
-      <h1>{pl ? 'Plan nauki' : 'План навчання'}</h1>
+    <section className="learning-roadmap">
+      <h1>{pl ? 'Twoja droga do polskiego' : 'Твій шлях до польської'}</h1>
       <p className="text-secondary">
         {pl
-          ? 'Orientacyjna kolejność nauki gramatyki, nie certyfikat poziomu. Materiał w temacie może obejmować kilka poziomów.'
-          : 'Орієнтовна послідовність вивчення граматики, не сертифікат рівня. Матеріал теми може охоплювати кілька рівнів.'}
+          ? 'Krok po kroku — albo od tematu, którego właśnie potrzebujesz.'
+          : 'Крок за кроком — або з теми, яка потрібна тобі зараз.'}
       </p>
-      <div className="btn-group mb-4" role="group" aria-label={pl ? 'Poziom CEFR' : 'Рівень CEFR'}>
+      <div className="roadmap-stages" role="group" aria-label={pl ? 'Poziom CEFR' : 'Рівень CEFR'}>
         {Object.keys(learningPlan).map((value) => (
           <button
             key={value}
-            className={`btn btn-outline-secondary ${level === value ? 'active' : ''}`}
             aria-pressed={level === value}
+            className={level === value ? 'is-current' : ''}
             onClick={() => setLevel(value)}
           >
-            {value}
+            <strong>{value}</strong>
+            <span>{stages[value]}</span>
           </button>
         ))}
       </div>
-      <h2 className="h5">{level}</h2>
-      <p className="small text-secondary">
-        {pl
-          ? 'Status dotyczy materiałów, nie Twojego postępu. Liczba zadań obejmuje cały temat.'
-          : 'Статус стосується матеріалів, не твого прогресу. Кількість вправ охоплює всю тему.'}
-      </p>
-      <div className="list-group list-group-flush">
-        {learningPlan[level].map((item) => (
-          <div
-            key={item.id}
-            className={`list-group-item position-relative px-0 py-3 d-flex flex-wrap align-items-center gap-3 ${item.topic ? 'learning-plan-topic' : ''}`}
-          >
-            <div className="flex-grow-1" style={{ flexBasis: 240 }}>
-              {item.topic ? (
-                <button
-                  className="stretched-link border-0 bg-transparent p-0 text-start fw-semibold text-body"
-                  onClick={() => openTopic(item.topic)}
-                >
-                  {item.title[language]}
-                </button>
-              ) : (
-                <div className="fw-semibold">{item.title[language]}</div>
-              )}
-              <small className="d-block text-secondary">
-                {labels[item.status]}
-                {item.topic
-                  ? ` · ${grammarExercises.filter((exercise) => exercise.topic === item.topic).length} ${pl ? 'zadań w temacie' : 'вправ у темі'}`
-                  : ''}
-              </small>
-            </div>
-            {item.topic && (
-              <div className="d-flex gap-2">
-                <button
-                  className="btn btn-sm btn-outline-success position-relative z-1"
-                  onClick={() => practice(item.topic)}
-                >
-                  <ListChecks size={16} aria-hidden="true" /> {pl ? 'Ćwicz' : 'Практика'}
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+      <div className="roadmap-start">
+        <Flag size={20} aria-hidden="true" />
+        <h2>
+          {level} · {stages[level]}
+        </h2>
       </div>
-    </>
+      <div className="serpentine-map" style={{ '--map-columns': columns, '--map-rows': rows }}>
+        <svg
+          className="serpentine-road"
+          viewBox={`0 0 1000 ${rows * 240}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d={path}
+            fill="none"
+            stroke="#d7e8df"
+            strokeWidth="12"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={path}
+            fill="none"
+            stroke="#8eb59f"
+            strokeWidth="2"
+            strokeDasharray="3 7"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <ol className="serpentine-stops">
+          {items.map((item, index) => {
+            const { row, column } = position(index);
+            return (
+              <li
+                key={item.id}
+                className={`serpentine-stop ${!item.topic ? 'is-unavailable' : ''}`}
+                style={{ gridRow: row + 1, gridColumn: column + 1 }}
+              >
+                {item.topic ? (
+                  <button
+                    className="serpentine-pin"
+                    onClick={() => openTopic(item.topic)}
+                    aria-label={`${index + 1}. ${item.title[language]}`}
+                  >
+                    {index + 1}
+                  </button>
+                ) : (
+                  <span className="serpentine-pin">{index + 1}</span>
+                )}
+                <div className="serpentine-caption">
+                  <h3>
+                    {item.topic ? (
+                      <button onClick={() => openTopic(item.topic)}>{item.title[language]}</button>
+                    ) : (
+                      item.title[language]
+                    )}
+                  </h3>
+                  {!item.topic && <small>{pl ? 'Jeszcze niedostępne' : 'Ще недоступно'}</small>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <div className="roadmap-end">
+        <Flag size={20} aria-hidden="true" />
+        <p>
+          {pl
+            ? 'Koniec tego etapu — możesz wrócić do dowolnej lekcji.'
+            : 'Кінець цього етапу — можна повернутися до будь-якого уроку.'}
+        </p>
+        {level !== 'B1' && (
+          <button
+            className="btn btn-outline-success"
+            onClick={() => {
+              setLevel(level === 'A1' ? 'A2' : 'B1');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            {pl ? 'Następny etap' : 'Наступний етап'} <ArrowRight size={16} />
+          </button>
+        )}
+      </div>
+      <p className="small text-secondary mt-4">
+        {pl
+          ? 'To sugerowana kolejność tematów, nie ocena Twojego poziomu. Wszystkie dostępne lekcje są otwarte; oznaczenia dotyczą materiałów, nie postępu.'
+          : 'Це рекомендована послідовність тем, а не оцінка твого рівня. Усі наявні уроки відкриті; позначки стосуються матеріалів, а не прогресу.'}
+      </p>
+    </section>
   );
 }

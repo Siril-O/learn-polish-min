@@ -1,64 +1,63 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Info } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 import HistoryBackground from './HistoryBackground.jsx';
 
 export default function HistoryEventTooltip({ label, entryId, language }) {
   const id = useId();
-  const root = useRef();
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const visible = hovered || focused || pinned;
+  const trigger = useRef();
+  const dialog = useRef();
+  const [visible, setVisible] = useState(false);
   function close() {
-    setHovered(false);
-    setFocused(false);
-    setPinned(false);
+    setVisible(false);
   }
   useEffect(() => {
     if (!visible) return;
-    const outside = (event) => {
-      if (!root.current?.contains(event.target)) close();
-    };
-    const escape = (event) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
+    const element = dialog.current;
+    element.showModal();
     return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
+      element.close();
+      trigger.current?.focus();
     };
   }, [visible]);
   return (
-    <div
-      ref={root}
-      className="history-event-help"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
-      }}
-    >
+    <div className="history-event-help">
       <button
+        ref={trigger}
         type="button"
         className="btn btn-outline-secondary icon-btn"
         aria-label={label}
         aria-expanded={visible}
         aria-controls={id}
-        aria-describedby={visible ? id : undefined}
-        onFocus={() => setFocused(true)}
-        onClick={() => {
-          if (pinned) close();
-          else setPinned(true);
-        }}
+        aria-haspopup="dialog"
+        onClick={() => setVisible(true)}
       >
         <Info size={18} aria-hidden="true" />
       </button>
       {visible && (
-        <div id={id} role="tooltip" tabIndex={0} className="history-event-tooltip" lang={language}>
-          <strong>{label}</strong>
+        <dialog
+          ref={dialog}
+          id={id}
+          className="rule-dialog history-help-dialog"
+          lang={language}
+          aria-labelledby={`${id}-title`}
+          onCancel={close}
+          onClick={(event) => {
+            if (event.target === dialog.current) close();
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-start gap-3">
+            <h2 id={`${id}-title`}>{label}</h2>
+            <button
+              type="button"
+              className="btn btn-outline-secondary icon-btn"
+              aria-label={language === 'pl' ? 'Zamknij kontekst' : 'Закрити контекст'}
+              onClick={close}
+            >
+              <X size={18} />
+            </button>
+          </div>
           <HistoryBackground key={entryId} entryId={entryId} expanded />
-        </div>
+        </dialog>
       )}
     </div>
   );

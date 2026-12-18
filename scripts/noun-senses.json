@@ -1,0 +1,17 @@
+{
+  "dziadek": ["dziadek:Sm1", "m1"],
+  "zamek": ["zamek:Sm3~a", "m3"],
+  "ziemniak": ["ziemniak", "m3"],
+  "banan": ["banan:Sm2.m3", "m3"],
+  "naleśnik": ["naleśnik", "m3"],
+  "królik": ["królik:Sm2", "m2"],
+  "lis": ["lis:Sm2", "m2"],
+  "jeleń": ["jeleń:Sm2", "m2"],
+  "lew": ["lew:Sm2~lwa", "m2"],
+  "wąż": ["wąż:Sm2", "m2"],
+  "oko": ["oko:Sn_col", "n"],
+  "ucho": ["ucho:Sn_col", "n"],
+  "ręka": ["ręka", "f"],
+  "sport": ["sport:Sm3", "m3"],
+  "członek": ["członek:Sm1", "m1"]
+}

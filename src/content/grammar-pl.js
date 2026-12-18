@@ -1,7 +1,7 @@
 export const lessonTranslations = {
   pl: {
     byc: {
-      subtitle: 'Kim jestem? Kim jesteś? Czasownik być w czasie teraźniejszym.',
+      subtitle: 'Naucz się mówić, kim jesteś, skąd jesteś i gdzie jesteś. Poznaj zaimki osobowe i formy czasownika być.',
       rules: [
         'W polskim zdaniu w czasie teraźniejszym zwykle potrzebujemy czasownika być: Ja jestem, ty jesteś. W języku ukraińskim jego odpowiednik często się pomija.',
         'Zaimek osobowy można pominąć, gdy formę osoby wskazuje czasownik: Jestem z Ukrainy.',
