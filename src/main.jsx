@@ -1,3 +1,4 @@
+import { belarusianVocabulary } from './locales/be-vocabulary.js';
 import { pageMetadata } from './page-metadata.js';
 import { routeUrl, currentRoute, navigateRoute, installNavigation } from './navigation.js';
 import StructuredLesson from './StructuredLesson.jsx';
@@ -45,7 +46,7 @@ import {
   validHistoryRange,
   historyPracticeYears,
 } from './history-practice.js';
-import { translate, useLanguage, setLanguage } from './interface-language.js';
+import { translate, useLanguage, setLanguage, contentLanguage } from './interface-language.js';
 import {
   localizeLesson,
   localizeExercise,
@@ -156,7 +157,7 @@ function RuleContent({ topic: sourceTopic }) {
   const language = useLanguage();
   const topic = localizeLesson(sourceTopic, language, content);
   const guideRecord = content.caseGuides?.[sourceTopic.id];
-  const guide = guideRecord?.[language];
+  const guide = guideRecord?.[contentLanguage(language)];
   const reference = useRef(null);
   function expandReference(open) {
     reference.current?.querySelectorAll('details.reference-section').forEach((element) => {
@@ -166,8 +167,13 @@ function RuleContent({ topic: sourceTopic }) {
   return (
     <>
       <p className="topic-subtitle">
-        <LinkedGrammarText>{topic.subtitle}</LinkedGrammarText>
+        <LinkedGrammarText>{translate(topic.subtitle)}</LinkedGrammarText>
       </p>
+      {language === 'be' && sourceTopic.id !== 'byc' && (
+        <p className="small text-secondary" lang="be">
+          Поўнае тлумачэнне гэтай тэмы пакуль даступнае па-польску.
+        </p>
+      )}
       {sourceTopic.id === 'byc' ? (
         <BeginnerByc language={language} />
       ) : (
@@ -181,10 +187,10 @@ function RuleContent({ topic: sourceTopic }) {
       )}
       <div className="reference-controls">
         <button className="btn btn-sm btn-link" onClick={() => expandReference(true)}>
-          {language === 'pl' ? 'Rozwiń wszystko' : 'Розгорнути все'}
+          {translate(language !== 'uk' ? 'Rozwiń wszystko' : 'Розгорнути все')}
         </button>
         <button className="btn btn-sm btn-link" onClick={() => expandReference(false)}>
-          {language === 'pl' ? 'Zwiń wszystko' : 'Згорнути все'}
+          {translate(language !== 'uk' ? 'Zwiń wszystko' : 'Згорнути все')}
         </button>
       </div>
       <div ref={reference}>
@@ -203,7 +209,7 @@ function RuleContent({ topic: sourceTopic }) {
                   columnLanguages={[language, language]}
                 />
                 <h3 className="section-title">{translate('Як поставити питання')}</h3>
-                <p lang={language}>{guide.howToAsk}</p>
+                <p lang={contentLanguage(language)}>{guide.howToAsk}</p>
                 <h3 className="section-title">{translate('Типові конструкції')}</h3>
                 <DataTable
                   columns={[translate('Конструкція'), translate('Питання'), translate('Приклад')]}
@@ -216,7 +222,9 @@ function RuleContent({ topic: sourceTopic }) {
         )}
         <details className="reference-section">
           <summary>
-            {language === 'pl' ? 'Reguły, końcówki i tabele' : 'Правила, закінчення й таблиці'}
+            {translate(
+              language !== 'uk' ? 'Reguły, końcówki i tabele' : 'Правила, закінчення й таблиці',
+            )}
           </summary>
           {topic.ruleImages?.map((image) => (
             <figure className="rule-image" key={image.path}>
@@ -251,24 +259,26 @@ function RuleContent({ topic: sourceTopic }) {
         </details>
         <details className="reference-section">
           <summary>
-            {language === 'pl' ? 'Przykłady i analiza zdań' : 'Приклади й розбір речень'}
+            {translate(language !== 'uk' ? 'Przykłady i analiza zdań' : 'Приклади й розбір речень')}
           </summary>
           <h3 className="section-title">{translate('Приклади')}</h3>
           <div className="example-list">
             {topic.examples.map(([pl, uk]) => (
               <div key={pl}>
                 <p lang="pl">{pl}</p>
-                {language === 'pl' ? (
-                  <details>
-                    <summary>{translate('Український переклад')}</summary>
+                {translate(
+                  language !== 'uk' ? (
+                    <details>
+                      <summary>{translate('Український переклад')}</summary>
+                      <p className="text-secondary" lang="uk">
+                        {uk}
+                      </p>
+                    </details>
+                  ) : (
                     <p className="text-secondary" lang="uk">
                       {uk}
                     </p>
-                  </details>
-                ) : (
-                  <p className="text-secondary" lang="uk">
-                    {uk}
-                  </p>
+                  ),
                 )}
               </div>
             ))}
@@ -293,17 +303,19 @@ function RuleContent({ topic: sourceTopic }) {
                         <mark>{example.target}</mark>
                         {example.sentence.slice(offset + example.target.length)}
                       </p>
-                      {language === 'pl' ? (
-                        <details>
-                          <summary>{translate('Український переклад')}</summary>
-                          <p className="mt-2 mb-0" lang="uk">
+                      {translate(
+                        language !== 'uk' ? (
+                          <details>
+                            <summary>{translate('Український переклад')}</summary>
+                            <p className="mt-2 mb-0" lang="uk">
+                              {example.translation}
+                            </p>
+                          </details>
+                        ) : (
+                          <p className="text-secondary mb-0" lang="uk">
                             {example.translation}
                           </p>
-                        </details>
-                      ) : (
-                        <p className="text-secondary mb-0" lang="uk">
-                          {example.translation}
-                        </p>
+                        ),
                       )}
                     </div>,
                     example.question,
@@ -312,7 +324,7 @@ function RuleContent({ topic: sourceTopic }) {
                   ];
                 })}
               />
-              <p className="case-guide-note" lang={language}>
+              <p className="case-guide-note" lang={contentLanguage(language)}>
                 {guide.note}
               </p>
             </section>
@@ -320,7 +332,7 @@ function RuleContent({ topic: sourceTopic }) {
         </details>
         {(topic.sources?.length > 0 || (guide && guideRecord.sources?.length > 0)) && (
           <details className="reference-section">
-            <summary>{language === 'pl' ? 'Źródła' : 'Джерела'}</summary>
+            <summary>{translate(language !== 'uk' ? 'Źródła' : 'Джерела')}</summary>
             {topic.sources?.length > 0 && (
               <ul className="list-inline small mt-2">
                 {topic.sources.map((source) => (
@@ -414,17 +426,21 @@ function Grammar({ selected, select, practice }) {
       <section className="grammar-catalogue">
         <nav
           className="grammar-breadcrumbs"
-          aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
+          aria-label={translate(language !== 'uk' ? 'Ścieżka nawigacji' : 'Навігаційний шлях')}
         >
-          <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
+          <a href={routeUrl('plan')}>
+            {translate(language !== 'uk' ? 'Język polski' : 'Польська мова')}
+          </a>
           <span aria-hidden="true">›</span>
           <span aria-current="page">{translate('Граматика')}</span>
         </nav>
         <h1>{translate('Граматика')}</h1>
         <p className="text-secondary">
-          {language === 'pl'
-            ? 'Wybierz temat. Zacznij od podstaw lub przejdź do konkretnej reguły.'
-            : 'Обери тему. Почни з основ або перейди до потрібного правила.'}
+          {translate(
+            language !== 'uk'
+              ? 'Wybierz temat. Zacznij od podstaw lub przejdź do konkretnej reguły.'
+              : 'Обери тему. Почни з основ або перейди до потрібного правила.',
+          )}
         </p>
         <div className="d-flex flex-wrap gap-3 mb-4">
           <input
@@ -436,11 +452,13 @@ function Grammar({ selected, select, practice }) {
           />
           <select
             className="form-select"
-            aria-label={language === 'pl' ? 'Poziom CEFR' : 'Рівень CEFR'}
+            aria-label={translate(language !== 'uk' ? 'Poziom CEFR' : 'Рівень CEFR')}
             value={cefr}
             onChange={(event) => setCefr(event.target.value)}
           >
-            <option value="all">{language === 'pl' ? 'Wszystkie poziomy' : 'Усі рівні'}</option>
+            <option value="all">
+              {translate(language !== 'uk' ? 'Wszystkie poziomy' : 'Усі рівні')}
+            </option>
             {['A1', 'A2', 'B1'].map((value) => (
               <option key={value}>{value}</option>
             ))}
@@ -478,26 +496,30 @@ function Grammar({ selected, select, practice }) {
       <>
         <nav
           className="grammar-breadcrumbs"
-          aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
+          aria-label={translate(language !== 'uk' ? 'Ścieżka nawigacji' : 'Навігаційний шлях')}
         >
-          <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
+          <a href={routeUrl('plan')}>
+            {translate(language !== 'uk' ? 'Język polski' : 'Польська мова')}
+          </a>
           <span aria-hidden="true">›</span>
           <a href={routeUrl('grammar')}>{translate('Граматика')}</a>
           <span aria-hidden="true">›</span>
           {grammarTerms.some((t) => t[0] === currentRoute().split('/')[2]) ? (
             <>
-              <a href={routeUrl('grammar/terms')}>{language === 'pl' ? 'Pojęcia' : 'Поняття'}</a>
+              <a href={routeUrl('grammar/terms')}>
+                {translate(language !== 'uk' ? 'Pojęcia' : 'Поняття')}
+              </a>
               <span aria-hidden="true">›</span>
               <span aria-current="page">
                 {
                   grammarTerms.find((t) => t[0] === currentRoute().split('/')[2])[
-                    language === 'pl' ? 1 : 2
+                    language !== 'uk' ? 1 : 2
                   ]
                 }
               </span>
             </>
           ) : (
-            <span aria-current="page">{language === 'pl' ? 'Pojęcia' : 'Поняття'}</span>
+            <span aria-current="page">{translate(language !== 'uk' ? 'Pojęcia' : 'Поняття')}</span>
           )}
         </nav>
         <GrammarTerms language={language} termId={currentRoute().split('/')[2]} />
@@ -506,10 +528,12 @@ function Grammar({ selected, select, practice }) {
   return (
     <>
       <nav
-        aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
+        aria-label={translate(language !== 'uk' ? 'Ścieżka nawigacji' : 'Навігаційний шлях')}
         className="grammar-breadcrumbs"
       >
-        <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
+        <a href={routeUrl('plan')}>
+          {translate(language !== 'uk' ? 'Język polski' : 'Польська мова')}
+        </a>
         <span aria-hidden="true">›</span>
         <button
           onClick={() => {
@@ -546,9 +570,11 @@ function Grammar({ selected, select, practice }) {
             </div>
             {topic.group === 'Відмінки' && (
               <button className="btn btn-link px-0 mb-3" onClick={() => practice('noun-trainer')}>
-                {language === 'pl'
-                  ? 'Trener odmiany · 300 rzeczowników'
-                  : 'Тренажер відмінювання · 300 іменників'}
+                {translate(
+                  language !== 'uk'
+                    ? 'Trener odmiany · 300 rzeczowników'
+                    : 'Тренажер відмінювання · 300 іменників',
+                )}
               </button>
             )}
             {topic.id === 'verb-tables' ? (
@@ -572,9 +598,11 @@ function Grammar({ selected, select, practice }) {
                 onClick={() => practice(topic.id)}
               >
                 {topic.id === 'verb-tables'
-                  ? language === 'pl'
-                    ? 'Ćwicz wszystkie czasowniki'
-                    : 'Практикувати всі дієслова'
+                  ? translate(
+                      language !== 'uk'
+                        ? 'Ćwicz wszystkie czasowniki'
+                        : 'Практикувати всі дієслова',
+                    )
                   : translate('Практикувати тему ')}
                 <ArrowRight size={17} />
               </button>
@@ -695,9 +723,9 @@ function Practice({
   const activeLevel = supports.includes(level) ? level : supports[0];
   function formatLabel(value) {
     if (value === 'write' && topic === 'history')
-      return language === 'pl' ? 'Wpisz datę' : 'Вписати дату';
+      return translate(language !== 'uk' ? 'Wpisz datę' : 'Вписати дату');
     if (value === 'write' && ['saved', 'vocabulary'].includes(topic))
-      return language === 'pl' ? 'Wpisz słowo' : 'Вписати слово';
+      return translate(language !== 'uk' ? 'Wpisz słowo' : 'Вписати слово');
     return translate(levels[value]);
   }
   function switchCategory(id, target) {
@@ -744,11 +772,11 @@ function Practice({
       {!focused && (
         <Heading
           title={translate('Практика')}
-          subtitle={
-            language === 'pl'
+          subtitle={translate(
+            language !== 'uk'
               ? 'Wybierz temat i zacznij. Ustawienia możesz dopasować do siebie.'
-              : 'Обери тему й починай. Налаштування можна змінити під себе.'
-          }
+              : 'Обери тему й починай. Налаштування можна змінити під себе.',
+          )}
         />
       )}
       {!session && (
@@ -756,7 +784,7 @@ function Practice({
           <div
             className="practice-tabs"
             role="tablist"
-            aria-label={language === 'pl' ? 'Dział ćwiczeń' : 'Розділ вправ'}
+            aria-label={translate(language !== 'uk' ? 'Dział ćwiczeń' : 'Розділ вправ')}
           >
             {[
               ['grammar', 'Gramatyka', 'Граматика', 'all'],
@@ -798,7 +826,7 @@ function Practice({
                     }
                   }}
                 >
-                  {language === 'pl' ? pl : uk}
+                  {translate(language !== 'uk' ? pl : uk)}
                 </button>
               ))}
           </div>
@@ -824,16 +852,20 @@ function Practice({
                 >
                   {practiceCategory === 'review' && (
                     <option value="mistakes">
-                      {language === 'pl' ? 'Błędy z tej ścieżki' : 'Помилки з цього напряму'}
+                      {translate(
+                        language !== 'uk' ? 'Błędy z tej ścieżki' : 'Помилки з цього напряму',
+                      )}
                     </option>
                   )}
                   {practiceCategory === 'grammar' && (
                     <>
                       <option value="all">{translate('Уся граматика')}</option>
                       <option value="noun-trainer">
-                        {language === 'pl'
-                          ? 'Trener odmiany rzeczowników'
-                          : 'Тренажер відмінювання іменників'}
+                        {translate(
+                          language !== 'uk'
+                            ? 'Trener odmiany rzeczowników'
+                            : 'Тренажер відмінювання іменників',
+                        )}
                       </option>
                       <option value="cases">{translate('Змішані відмінки')}</option>
                       <option value="mistakes">
@@ -959,7 +991,9 @@ function Practice({
               )}
               {topic !== 'mistakes' && (
                 <fieldset className="practice-advanced practice-formats">
-                  <legend>{language === 'pl' ? 'Sposób odpowiedzi' : 'Спосіб відповіді'}</legend>
+                  <legend>
+                    {translate(language !== 'uk' ? 'Sposób odpowiedzi' : 'Спосіб відповіді')}
+                  </legend>
                   {supports.map((value) => (
                     <label key={value} className="practice-format-option">
                       <input
@@ -973,20 +1007,28 @@ function Practice({
                         <strong>{formatLabel(value)}</strong>
                         <small>
                           {value === 'choice'
-                            ? language === 'pl'
-                              ? 'Wybierz jedną z podanych odpowiedzi.'
-                              : 'Обери одну із запропонованих відповідей.'
+                            ? translate(
+                                language !== 'uk'
+                                  ? 'Wybierz jedną z podanych odpowiedzi.'
+                                  : 'Обери одну із запропонованих відповідей.',
+                              )
                             : value === 'identify'
-                              ? language === 'pl'
-                                ? 'Rozpoznaj przypadek słowa w zdaniu.'
-                                : 'Визнач відмінок слова в реченні.'
+                              ? translate(
+                                  language !== 'uk'
+                                    ? 'Rozpoznaj przypadek słowa w zdaniu.'
+                                    : 'Визнач відмінок слова в реченні.',
+                                )
                               : value === 'sentence'
-                                ? language === 'pl'
-                                  ? 'Napisz zdanie i porównaj je z odpowiedzią wzorcową.'
-                                  : 'Напиши речення й порівняй зі зразком.'
-                                : language === 'pl'
-                                  ? 'Wpisz odpowiedź samodzielnie.'
-                                  : 'Впиши відповідь самостійно.'}
+                                ? translate(
+                                    language !== 'uk'
+                                      ? 'Napisz zdanie i porównaj je z odpowiedzią wzorcową.'
+                                      : 'Напиши речення й порівняй зі зразком.',
+                                  )
+                                : translate(
+                                    language !== 'uk'
+                                      ? 'Wpisz odpowiedź samodzielnie.'
+                                      : 'Впиши відповідь самостійно.',
+                                  )}
                         </small>
                       </span>
                     </label>
@@ -1017,7 +1059,8 @@ function Practice({
               aria-expanded={customize}
               onClick={() => setCustomize((value) => !value)}
             >
-              <Settings size={16} /> {language === 'pl' ? 'Ustawienia sesji' : 'Налаштування сесії'}
+              <Settings size={16} />{' '}
+              {translate(language !== 'uk' ? 'Ustawienia sesji' : 'Налаштування сесії')}
             </button>
             {topic === 'history' && !validHistoryRange(historyFrom, historyTo) && (
               <p className="text-danger" role="alert">
@@ -1025,11 +1068,9 @@ function Practice({
               </p>
             )}
             <p className="small text-secondary session-summary">
-              {activeCount} {language === 'pl' ? 'zadań' : 'завдань'} ·{' '}
+              {activeCount} {translate(language !== 'uk' ? 'zadań' : 'завдань')} ·{' '}
               {topic === 'mistakes'
-                ? language === 'pl'
-                  ? 'Błędy z tej ścieżki'
-                  : 'Помилки з цього напряму'
+                ? translate(language !== 'uk' ? 'Błędy z tej ścieżki' : 'Помилки з цього напряму')
                 : formatLabel(activeLevel)}
               {topic === 'history' && (
                 <>
@@ -1043,12 +1084,10 @@ function Practice({
                   {' '}
                   ·{' '}
                   {topic === 'saved'
-                    ? language === 'pl'
-                      ? 'Wszystkie zapisane słowa'
-                      : 'Усі збережені слова'
-                    : language === 'pl'
-                      ? 'Wszystkie słowa'
-                      : 'Усі слова'}
+                    ? translate(
+                        language !== 'uk' ? 'Wszystkie zapisane słowa' : 'Усі збережені слова',
+                      )
+                    : translate(language !== 'uk' ? 'Wszystkie słowa' : 'Усі слова')}
                 </>
               )}
             </p>
@@ -1083,9 +1122,11 @@ function Practice({
           </section>
           <details className="practice-guide">
             <summary>
-              {language === 'pl'
-                ? 'Jak działają formy odpowiedzi?'
-                : 'Як працюють формати відповідей?'}
+              {translate(
+                language !== 'uk'
+                  ? 'Jak działają formy odpowiedzi?'
+                  : 'Як працюють формати відповідей?',
+              )}
             </summary>
             <h2>{translate('Від впізнавання до власного речення')}</h2>
             <div className="level-list">
@@ -1093,9 +1134,11 @@ function Practice({
                 <span>01</span>
                 <strong>{translate('Вибір відповіді')}</strong>
                 <p>
-                  {language === 'pl'
-                    ? 'Wybierz poprawną formę spośród dostępnych odpowiedzi.'
-                    : 'Вибери правильну форму серед запропонованих відповідей.'}
+                  {translate(
+                    language !== 'uk'
+                      ? 'Wybierz poprawną formę spośród dostępnych odpowiedzi.'
+                      : 'Вибери правильну форму серед запропонованих відповідей.',
+                  )}
                 </p>
               </div>
               <div>
@@ -1148,9 +1191,11 @@ function Practice({
           {session.wrong.length > 0 && (
             <details className="review-list">
               <summary>
-                {language === 'pl'
-                  ? 'Zobacz odpowiedzi do powtórki'
-                  : 'Переглянути відповіді для повторення'}
+                {translate(
+                  language !== 'uk'
+                    ? 'Zobacz odpowiedzi do powtórki'
+                    : 'Переглянути відповіді для повторення',
+                )}
               </summary>
               {session.wrong.map((q) => (
                 <div key={q.id}>
@@ -1163,12 +1208,13 @@ function Practice({
           <div className="d-flex flex-wrap justify-content-center gap-2">
             {session.wrong.length === 0 && (
               <button className="btn btn-primary" onClick={() => start()}>
-                {language === 'pl' ? 'Ćwicz dalej' : 'Продовжити практику'} <ArrowRight size={17} />
+                {translate(language !== 'uk' ? 'Ćwicz dalej' : 'Продовжити практику')}{' '}
+                <ArrowRight size={17} />
               </button>
             )}
             {topics.some((t) => t.id === topic) && (
               <a className="btn btn-outline-secondary" href={routeUrl(`grammar/${topic}`)}>
-                {language === 'pl' ? 'Wróć do lekcji' : 'Повернутися до уроку'}
+                {translate(language !== 'uk' ? 'Wróć do lekcji' : 'Повернутися до уроку')}
               </a>
             )}
             {session.wrong.length > 0 && (
@@ -1248,7 +1294,9 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
         </span>
         <IconButton
           icon={X}
-          label={language === 'pl' ? 'Wróć do ustawień sesji' : 'Повернутися до налаштувань сесії'}
+          label={translate(
+            language !== 'uk' ? 'Wróć do ustawień sesji' : 'Повернутися до налаштувань сесії',
+          )}
           onClick={exit}
         />
       </div>
@@ -1288,9 +1336,11 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
       <h2
         className="question"
         lang={
-          ['sentence', 'vocabulary'].includes(item.level) || item.topic === 'vocabulary'
-            ? 'uk'
-            : 'pl'
+          item.topic === 'vocabulary' && language === 'be'
+            ? 'be'
+            : ['sentence', 'vocabulary'].includes(item.level) || item.topic === 'vocabulary'
+              ? 'uk'
+              : 'pl'
         }
       >
         {item.level === 'identify'
@@ -1311,9 +1361,11 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
       )}
       {item.level === 'sentence' && (
         <p className="text-secondary">
-          {language === 'pl'
-            ? 'Przetłumacz na polski. Sprawdzamy zapisane warianty; inną odpowiedź porównasz ze wzorem i ocenisz samodzielnie.'
-            : 'Переклади польською. Перевіряємо збережені варіанти; іншу відповідь можна порівняти зі зразком і оцінити самостійно.'}
+          {translate(
+            language !== 'uk'
+              ? 'Przetłumacz na polski. Sprawdzamy zapisane warianty; inną odpowiedź porównasz ze wzorem i ocenisz samodzielnie.'
+              : 'Переклади польською. Перевіряємо збережені варіанти; іншу відповідь можна порівняти зі зразком і оцінити самостійно.',
+          )}
         </p>
       )}
       <form onSubmit={submit}>
@@ -1390,9 +1442,11 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
             {feedback ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
             <strong>
               {needsSelfReview
-                ? language === 'pl'
-                  ? 'Odpowiedź różni się od wzoru'
-                  : 'Відповідь відрізняється від зразка'
+                ? translate(
+                    language !== 'uk'
+                      ? 'Odpowiedź różni się od wzoru'
+                      : 'Відповідь відрізняється від зразка',
+                  )
                 : feedback
                   ? translate('Правильно')
                   : translate('Спробуй запам’ятати')}
@@ -1401,14 +1455,17 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
           {!feedback && (
             <p className="mb-2">
               {item.level === 'sentence'
-                ? language === 'pl'
-                  ? 'Przykładowa odpowiedź: '
-                  : 'Зразок відповіді: '
+                ? translate(language !== 'uk' ? 'Przykładowa odpowiedź: ' : 'Зразок відповіді: ')
                 : translate('Правильна відповідь: ')}
               <strong lang="pl">{item.answers[0]}</strong>
             </p>
           )}
-          <p className="mb-0" lang={language}>
+          <p
+            className="mb-0"
+            lang={
+              item.topic === 'vocabulary' && language === 'be' ? 'be' : contentLanguage(language)
+            }
+          >
             {displayItem.explanation}
           </p>
           {item.topic === 'culture' && item.source && (
@@ -1418,7 +1475,7 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
               target="_blank"
               rel="noreferrer"
             >
-              {language === 'pl' ? 'Źródło' : 'Джерело'}{' '}
+              {translate(language !== 'uk' ? 'Źródło' : 'Джерело')}{' '}
               <ExternalLink size={12} aria-hidden="true" />
             </a>
           )}
@@ -1434,22 +1491,27 @@ function Quiz({ item, index, total, checked, next, exit, onRule, mixedCases }) {
       {needsSelfReview && (
         <div className="sentence-self-review">
           <p>
-            {language === 'pl'
-              ? 'Porównaj znaczenie i formy gramatyczne. Jak oceniasz swoją odpowiedź?'
-              : 'Порівняй значення й граматичні форми. Як оцінюєш свою відповідь?'}
+            {translate(
+              language !== 'uk'
+                ? 'Porównaj znaczenie i formy gramatyczne. Jak oceniasz swoją odpowiedź?'
+                : 'Порівняй значення й граматичні форми. Як оцінюєш свою відповідь?',
+            )}
           </p>
           <button className="btn btn-outline-success me-2" onClick={() => reviewSentence(true)}>
-            {language === 'pl' ? 'Moja odpowiedź jest poprawna' : 'Моя відповідь правильна'}
+            {translate(
+              language !== 'uk' ? 'Moja odpowiedź jest poprawna' : 'Моя відповідь правильна',
+            )}
           </button>
           <button className="btn btn-outline-secondary" onClick={() => reviewSentence(false)}>
-            {language === 'pl' ? 'Chcę powtórzyć' : 'Хочу повторити'}
+            {translate(language !== 'uk' ? 'Chcę powtórzyć' : 'Хочу повторити')}
           </button>
         </div>
       )}
       {item.attribution && (
         <p className="small text-secondary mt-3 exercise-attribution">
           <a href={item.attribution.url} target="_blank" rel="noreferrer">
-            Wikibooks: {item.attribution.title}
+            {translate('\n            Wikibooks: ')}
+            {item.attribution.title}
           </a>
           {' · '}
           <a href={item.attribution.authorsUrl} target="_blank" rel="noreferrer">
@@ -1536,7 +1598,7 @@ function Karta({ practice, routePath, navigate }) {
     chronology: ['Historia Polski', 'Історія Польщі'],
     people: ['Znani Polacy i kultura', 'Відомі поляки та культура'],
   };
-  const chapterTitle = chapterTitles[section]?.[language === 'pl' ? 0 : 1];
+  const chapterTitle = translate(chapterTitles[section]?.[language !== 'uk' ? 0 : 1]);
   const [search, setSearch] = useState('');
   const [historyGroup, setHistoryGroup] = useState(
     historyGroups.some(([id]) => id === section) ? section : 'all',
@@ -1572,9 +1634,7 @@ function Karta({ practice, routePath, navigate }) {
         title={
           chapterTitle ||
           (parts[1] === 'interview'
-            ? language === 'pl'
-              ? 'Przygotowanie do rozmowy'
-              : 'Підготовка до співбесіди'
+            ? translate(language !== 'uk' ? 'Przygotowanie do rozmowy' : 'Підготовка до співбесіди')
             : translate('Матеріали'))
         }
         subtitle={translate('Історія, традиції та підготовка до розмови польською.')}
@@ -1602,7 +1662,7 @@ function Karta({ practice, routePath, navigate }) {
           <div className="history-toolbar">
             <label className="history-search">
               <span className="form-label small">
-                {language === 'pl' ? 'Szukaj wydarzenia' : 'Знайти подію'}
+                {translate(language !== 'uk' ? 'Szukaj wydarzenia' : 'Знайти подію')}
               </span>
               <span className="search-field">
                 <Search size={17} />
@@ -1640,7 +1700,7 @@ function Karta({ practice, routePath, navigate }) {
               className="btn btn-primary"
               onClick={() => practice('history', '', historyGroup)}
             >
-              {language === 'pl' ? 'Ćwicz daty' : 'Практикувати дати'}
+              {translate(language !== 'uk' ? 'Ćwicz daty' : 'Практикувати дати')}
               <ArrowRight size={17} />
             </button>
           </div>
@@ -1794,6 +1854,8 @@ function Karta({ practice, routePath, navigate }) {
 }
 function Vocabulary({ state, update, practice, onFocusChange }) {
   const language = useLanguage();
+  const wordTranslation = (word) => (language === 'be' ? belarusianVocabulary[word.base] : word.uk);
+  const translationLanguage = language === 'be' ? 'be' : 'uk';
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
   const [filter, setFilter] = useState('all');
@@ -1810,7 +1872,7 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
       (kind === 'all' || w.kind === kind) &&
       (filter === 'all' ||
         (filter === 'saved' ? state.saved.includes(w.id) : !state.known.includes(w.id))) &&
-      `${w.form} ${w.base} ${w.uk}`.toLowerCase().includes(query.toLowerCase()),
+      `${w.form} ${w.base} ${wordTranslation(w)}`.toLowerCase().includes(query.toLowerCase()),
   );
   const letters = [...new Set(filteredWords.map((w) => w.base[0].toLocaleUpperCase('pl')))].sort(
     (a, b) => a.localeCompare(b, 'pl'),
@@ -1861,19 +1923,23 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
       {mode === 'list' && (
         <Heading
           title={translate('Словник')}
-          subtitle={language === 'pl' ? 'Słowa z materiałów do nauki' : 'Слова з навчальних матеріалів'}
+          subtitle={translate(
+            language !== 'uk' ? 'Słowa z materiałów do nauki' : 'Слова з навчальних матеріалів',
+          )}
         >
           <button
             className="btn btn-primary"
             onClick={() => practice(filter === 'saved' ? 'saved' : 'vocabulary')}
           >
-            {language === 'pl'
-              ? filter === 'saved'
-                ? 'Test zapisanych słów'
-                : 'Test wszystkich słów'
-              : filter === 'saved'
-                ? 'Тест збережених слів'
-                : 'Тест усіх слів'}
+            {translate(
+              language !== 'uk'
+                ? filter === 'saved'
+                  ? 'Test zapisanych słów'
+                  : 'Test wszystkich słów'
+                : filter === 'saved'
+                  ? 'Тест збережених слів'
+                  : 'Тест усіх слів',
+            )}
             <ArrowRight size={17} />
           </button>
         </Heading>
@@ -1916,14 +1982,16 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
             </select>
             <button className="btn btn-outline-secondary" disabled={!words.length} onClick={begin}>
               <Shuffle size={17} />
-              {language === 'pl'
-                ? 'Fiszki z wybranego zestawu'
-                : 'Картки поточного набору після фільтрації'}
+              {translate(
+                language !== 'uk'
+                  ? 'Fiszki z wybranego zestawu'
+                  : 'Картки поточного набору після фільтрації',
+              )}
             </button>
           </div>
           <nav
             className="vocabulary-alphabet"
-            aria-label={language === 'pl' ? 'Pierwsza litera' : 'Перша літера'}
+            aria-label={translate(language !== 'uk' ? 'Pierwsza litera' : 'Перша літера')}
           >
             {['all', ...letters].map((initial) => (
               <button
@@ -1935,7 +2003,7 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                   setPage(0);
                 }}
               >
-                {initial === 'all' ? (language === 'pl' ? 'Wszystkie' : 'Усі') : initial}
+                {initial === 'all' ? translate(language !== 'uk' ? 'Wszystkie' : 'Усі') : initial}
               </button>
             ))}
           </nav>
@@ -1952,7 +2020,9 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                       <th scope="col" aria-label={translate('Збереження')}></th>
                       <th scope="col">{translate('Початкова форма')}</th>
                       <th scope="col">{translate('У тексті')}</th>
-                      <th scope="col">{translate('Українською')}</th>
+                      <th scope="col">
+                        {language === 'be' ? 'Па-беларуску' : translate('Українською')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1992,7 +2062,7 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                             </span>
                           </td>
                           <td lang="pl">{w.form}</td>
-                          <td>{w.uk}</td>
+                          <td lang={translationLanguage}>{wordTranslation(w)}</td>
                         </tr>
                       </Fragment>
                     ))}
@@ -2009,14 +2079,14 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
             {pageCount > 1 && (
               <nav
                 className="vocabulary-pagination"
-                aria-label={language === 'pl' ? 'Strony słownika' : 'Сторінки словника'}
+                aria-label={translate(language !== 'uk' ? 'Strony słownika' : 'Сторінки словника')}
               >
                 <button
                   className="btn btn-outline-secondary"
                   disabled={currentPage === 0}
                   onClick={() => changePage(currentPage - 1)}
                 >
-                  {language === 'pl' ? 'Poprzednia' : 'Попередня'}
+                  {translate(language !== 'uk' ? 'Poprzednia' : 'Попередня')}
                 </button>
                 <span aria-live="polite">
                   {currentPage + 1} / {pageCount}
@@ -2026,7 +2096,7 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                   disabled={currentPage === pageCount - 1}
                   onClick={() => changePage(currentPage + 1)}
                 >
-                  {language === 'pl' ? 'Następna' : 'Наступна'}
+                  {translate(language !== 'uk' ? 'Następna' : 'Наступна')}
                 </button>
               </nav>
             )}
@@ -2048,8 +2118,12 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                 setRevealed(false);
               }}
             >
-              <option value="pl">{translate('Польська → українська')}</option>
-              <option value="uk">{translate('Українська → польська')}</option>
+              <option value="pl">
+                {language === 'be' ? 'Польская → беларуская' : translate('Польська → українська')}
+              </option>
+              <option value="uk">
+                {language === 'be' ? 'Беларуская → польская' : translate('Українська → польська')}
+              </option>
             </select>
           </div>
           {word ? (
@@ -2061,13 +2135,16 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
                 {cards.length}
               </div>
               <span className="badge text-bg-light mt-3">{translate(word.kind)}</span>
-              <h2 lang={direction === 'pl' ? 'pl' : 'uk'}>
-                {direction === 'pl' ? word.base : word.uk}
+              <h2 lang={direction === 'pl' ? 'pl' : translationLanguage}>
+                {direction === 'pl' ? word.base : wordTranslation(word)}
               </h2>
               {revealed ? (
                 <>
-                  <p className="flash-answer" lang={direction === 'pl' ? 'uk' : 'pl'}>
-                    {direction === 'pl' ? word.uk : word.base}
+                  <p
+                    className="flash-answer"
+                    lang={direction === 'pl' ? translationLanguage : 'pl'}
+                  >
+                    {direction === 'pl' ? wordTranslation(word) : word.base}
                   </p>
                   <p className="small text-secondary">
                     {translate('У тексті: ')}
@@ -2164,6 +2241,12 @@ function SettingsPage({ state, update, warning }) {
         subtitle={translate('Твої навчальні дані та резервні копії.')}
       />
       <div className="settings-section">
+        {language === 'be' && (
+          <p className="text-secondary">
+            Інтэрфейс даступны па-беларуску. Матэрыялы без беларускага перакладу паказваюцца
+            па-польску; украінскія пераклады пазначаныя асобна.
+          </p>
+        )}
         <h2>{translate('Збереження у браузері')}</h2>
         <p className="text-secondary">
           {translate(
@@ -2210,9 +2293,11 @@ function SettingsPage({ state, update, warning }) {
         )}
       </div>
       <p className="small text-secondary">
-        {language === 'pl'
-          ? 'Kopia i lista „Moje błędy” obejmują zwykłe ćwiczenia. Trener odmiany rzeczowników zapisuje wyniki osobno w tym urządzeniu; te wyniki nie są częścią tej kopii ani tej listy.'
-          : 'Резервна копія та список «Мої помилки» охоплюють звичайні вправи. Тренажер відмінювання іменників зберігає результати окремо на цьому пристрої; ці результати не входять до цієї копії або списку.'}
+        {translate(
+          language !== 'uk'
+            ? 'Kopia i lista „Moje błędy” obejmują zwykłe ćwiczenia. Trener odmiany rzeczowników zapisuje wyniki osobno w tym urządzeniu; te wyniki nie są częścią tej kopii ani tej listy.'
+            : 'Резервна копія та список «Мої помилки» охоплюють звичайні вправи. Тренажер відмінювання іменників зберігає результати окремо на цьому пристрої; ці результати не входять до цієї копії або списку.',
+        )}
       </p>
       <div className="settings-section">
         <h2>{translate('Повторення помилок')}</h2>
@@ -2408,11 +2493,11 @@ function App() {
     people: ['Znani Polacy i kultura', 'Відомі поляки та культура'],
   };
   const materialParts = routePath.split('/').slice(1);
-  const materialLabel = (part) => materialTitles[part]?.[language === 'pl' ? 0 : 1];
+  const materialLabel = (part) => translate(materialTitles[part]?.[language !== 'uk' ? 0 : 1]);
   const navigationGroups = [
     {
       id: 'language',
-      title: language === 'pl' ? 'Język polski' : 'Польська мова',
+      title: translate(language !== 'uk' ? 'Język polski' : 'Польська мова'),
       icon: BookOpen,
       links: routes
         .filter(([id]) => ['plan', 'grammar', 'practice', 'vocabulary'].includes(id))
@@ -2423,8 +2508,12 @@ function App() {
       title: 'Karta Polaka',
       icon: GraduationCap,
       links: [
-        ['karta-plan', language === 'pl' ? 'Plan przygotowania' : 'План підготовки', Map],
-        ['karta', language === 'pl' ? 'Materiały' : 'Матеріали', BookOpen],
+        [
+          'karta-plan',
+          translate(language !== 'uk' ? 'Plan przygotowania' : 'План підготовки'),
+          Map,
+        ],
+        ['karta', translate(language !== 'uk' ? 'Materiały' : 'Матеріали'), BookOpen],
         ['karta-practice', translate('Практика'), ListChecks],
       ],
     },
@@ -2456,12 +2545,13 @@ function App() {
         >
           <option value="pl">Polski</option>
           <option value="uk">Українська</option>
+          <option value="be">Беларуская</option>
         </select>
       </header>
       {view === 'about' && (
         <nav
           className="landing-quick-nav"
-          aria-label={language === 'pl' ? 'Ścieżki nauki' : 'Напрями навчання'}
+          aria-label={translate(language !== 'uk' ? 'Ścieżki nauki' : 'Напрями навчання')}
         >
           <a
             href={routeUrl('plan')}
@@ -2472,7 +2562,8 @@ function App() {
               }
             }}
           >
-            {language === 'pl' ? 'Język polski' : 'Польська мова'} <ArrowRight size={15} />
+            {translate(language !== 'uk' ? 'Język polski' : 'Польська мова')}{' '}
+            <ArrowRight size={15} />
           </a>
           <a
             href={routeUrl('karta-plan')}
@@ -2483,7 +2574,8 @@ function App() {
               }
             }}
           >
-            Karta Polaka <ArrowRight size={15} />
+            {translate('\n            Karta Polaka ')}
+            <ArrowRight size={15} />
           </a>
         </nav>
       )}
@@ -2504,7 +2596,7 @@ function App() {
             onClick={() => setNavigationOpen((value) => !value)}
           >
             {translate(routes.find(([id]) => id === view)?.[1])} ·{' '}
-            {language === 'pl' ? 'Menu' : 'Меню'}
+            {translate(language !== 'uk' ? 'Menu' : 'Меню')}
           </button>
         )}
         {view !== 'about' && !sessionFocus && (
@@ -2539,7 +2631,7 @@ function App() {
               </details>
             ))}
             <span className="nav-group-label utility-label">
-              {language === 'pl' ? 'Pozostałe' : 'Інше'}
+              {translate(language !== 'uk' ? 'Pozostałe' : 'Інше')}
             </span>
             {routes
               .filter(([id]) => ['settings', 'about'].includes(id))
@@ -2565,9 +2657,11 @@ function App() {
           {view === 'about' && <About navigate={navigate} />}
           {view === 'not-found' && (
             <section>
-              <h1>{language === 'pl' ? 'Nie znaleziono strony' : 'Сторінку не знайдено'}</h1>
+              <h1>
+                {translate(language !== 'uk' ? 'Nie znaleziono strony' : 'Сторінку не знайдено')}
+              </h1>
               <a href={routeUrl('about')}>
-                {language === 'pl' ? 'Strona główna' : 'Головна сторінка'}
+                {translate(language !== 'uk' ? 'Strona główna' : 'Головна сторінка')}
               </a>
             </section>
           )}
@@ -2579,7 +2673,7 @@ function App() {
           {view !== 'grammar' && view !== 'about' && (
             <nav
               className="grammar-breadcrumbs"
-              aria-label={language === 'uk' ? 'Навігаційний шлях' : 'Ścieżka nawigacji'}
+              aria-label={translate(language === 'uk' ? 'Навігаційний шлях' : 'Ścieżka nawigacji')}
             >
               {view === 'settings' ? (
                 <a href={routeUrl('about')}>Polski Praktyka</a>
@@ -2587,9 +2681,7 @@ function App() {
                 <a href={routeUrl(activeTrack === 'karta' ? 'karta-plan' : 'plan')}>
                   {activeTrack === 'karta'
                     ? 'Karta Polaka'
-                    : language === 'pl'
-                      ? 'Język polski'
-                      : 'Польська мова'}
+                    : translate(language !== 'uk' ? 'Język polski' : 'Польська мова')}
                 </a>
               )}
               <span aria-hidden="true">›</span>
@@ -2682,13 +2774,13 @@ function App() {
                   navigate('about');
                 }}
               >
-                {language === 'pl' ? 'O aplikacji' : 'Про застосунок'}
+                {translate(language !== 'uk' ? 'O aplikacji' : 'Про застосунок')}
               </a>
               Polski Praktyka <span>·</span>
               {translate(' Граматика та Карта поляка')}
               <span aria-hidden="true">·</span>
               <a href="https://github.com/Siril-O" target="_blank" rel="noopener noreferrer">
-                GitHub · Siril-O
+                {translate('\n                GitHub · Siril-O\n              ')}
               </a>
             </footer>
           )}

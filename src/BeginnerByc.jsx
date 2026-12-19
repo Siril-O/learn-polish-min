@@ -1,16 +1,19 @@
+import { translate } from './interface-language.js';
 import React from 'react';
 import { LinkedGrammarText } from './GrammarTerms.jsx';
 
 export function BeginnerByc({ language }) {
-  const pl = language === 'pl';
-  const t = (polish, ukrainian) => (pl ? polish : ukrainian);
+  const pl = language !== 'uk';
+  const be = language === 'be';
+  const translationLanguage = be ? 'be' : 'uk';
+  const t = (polish, ukrainian) => translate(pl ? polish : ukrainian);
   const forms = [
     ['ja', 'я', 'jestem'],
-    ['ty', 'ти', 'jesteś'],
-    ['on / ona / ono', 'він / вона / воно', 'jest'],
-    ['my', 'ми', 'jesteśmy'],
-    ['wy', 'ви', 'jesteście'],
-    ['oni / one', 'вони', 'są'],
+    ['ty', be ? 'ты' : 'ти', 'jesteś'],
+    ['on / ona / ono', be ? 'ён / яна / яно' : 'він / вона / воно', 'jest'],
+    ['my', be ? 'мы' : 'ми', 'jesteśmy'],
+    ['wy', be ? 'вы' : 'ви', 'jesteście'],
+    ['oni / one', be ? 'яны' : 'вони', 'są'],
   ];
   return (
     <section
@@ -40,14 +43,14 @@ export function BeginnerByc({ language }) {
               <p lang="pl">
                 <strong>Anna</strong> jest w domu.
               </p>
-              <small lang="uk">Анна вдома.</small>
+              <small lang={translationLanguage}>{be ? 'Ганна дома.' : 'Анна вдома.'}</small>
             </div>
             <span aria-hidden="true">→</span>
             <div>
               <p lang="pl">
                 <strong>Ona</strong> jest w domu.
               </p>
-              <small lang="uk">Вона вдома.</small>
+              <small lang={translationLanguage}>{be ? 'Яна дома.' : 'Вона вдома.'}</small>
             </div>
           </div>
           <p className="example-caption">
@@ -87,8 +90,8 @@ export function BeginnerByc({ language }) {
           <thead>
             <tr>
               <th scope="col">{t('Zaimek', 'Займенник')}</th>
-              <th scope="col">{t('Po ukraińsku', 'Переклад')}</th>
-              <th scope="col">być</th>
+              <th scope="col">{be ? 'Па-беларуску' : t('Po ukraińsku', 'Переклад')}</th>
+              <th scope="col">{translate('być')}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +100,7 @@ export function BeginnerByc({ language }) {
                 <th scope="row" lang="pl">
                   {pronoun}
                 </th>
-                <td lang="uk">{translation}</td>
+                <td lang={translationLanguage}>{translation}</td>
                 <td lang="pl">
                   <strong>{form}</strong>
                 </td>
@@ -115,12 +118,16 @@ export function BeginnerByc({ language }) {
           </p>
         </div>
         <div className="learning-block remember-block">
-          <span className="learning-label">{t('Polski a ukraiński', 'Польська й українська')}</span>
+          <span className="learning-label">
+            {be ? 'Польская і беларуская' : t('Polski a ukraiński', 'Польська й українська')}
+          </span>
           <p>
-            {t(
-              'Po ukraińsku: „Я вдома”. Po polsku potrzebujemy formy być: „Jestem w domu”.',
-              'Українською: «Я вдома». Польською потрібна форма być: «Jestem w domu».',
-            )}
+            {be
+              ? 'Па-беларуску: «Я дома». Па-польску патрэбна форма być: «Jestem w domu».'
+              : t(
+                  'Po ukraińsku: „Я вдома”. Po polsku potrzebujemy formy być: „Jestem w domu”.',
+                  'Українською: «Я вдома». Польською потрібна форма być: «Jestem w domu».',
+                )}
           </p>
           <p className="mistake-pair">
             <span>
@@ -161,8 +168,8 @@ export function BeginnerByc({ language }) {
               <dd>{t('skąd jestem', 'звідки я')}</dd>
             </div>
           </dl>
-          <p lang="uk" className="example-caption">
-            Я з України.
+          <p lang={translationLanguage} className="example-caption">
+            {be ? 'Я з Украіны.' : 'Я з України.'}
           </p>
         </div>
         <p>
@@ -178,7 +185,7 @@ export function BeginnerByc({ language }) {
             <p lang="pl">
               <strong>Nie</strong> jestem w domu.
             </p>
-            <small lang="uk">Я не вдома.</small>
+            <small lang={translationLanguage}>{be ? 'Я не дома.' : 'Я не вдома.'}</small>
           </div>
           <div>
             <h3>{t('Pytanie', 'Питання')}</h3>
@@ -186,7 +193,7 @@ export function BeginnerByc({ language }) {
             <p lang="pl">
               <strong>Czy</strong> jesteś w domu?
             </p>
-            <small lang="uk">Ти вдома?</small>
+            <small lang={translationLanguage}>{be ? 'Ты дома?' : 'Ти вдома?'}</small>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Flag } from 'lucide-react';
-import { useLanguage } from './interface-language.js';
+import { useLanguage, translate, contentLanguage } from './interface-language.js';
 import { learningPlan } from './learning-plan.js';
 
 const preparationSteps = [
@@ -29,7 +29,7 @@ export default function LearningPlan({ openTopic, preparation = false }) {
       /* The map works without storage. */
     }
   }, [level]);
-  const pl = language === 'pl';
+  const pl = language !== 'uk';
   const [columns, setColumns] = useState(() =>
     window.matchMedia('(max-width: 600px)').matches ? 2 : 3,
   );
@@ -75,31 +75,29 @@ export default function LearningPlan({ openTopic, preparation = false }) {
     }
   });
   const stages = {
-    A1: pl ? 'Pierwsze zdania' : 'Перші речення',
-    A2: pl ? 'Coraz więcej swobody' : 'Більше впевненості',
-    B1: pl ? 'Samodzielna wypowiedź' : 'Самостійне мовлення',
+    A1: translate(pl ? 'Pierwsze zdania' : 'Перші речення'),
+    A2: translate(pl ? 'Coraz więcej swobody' : 'Більше впевненості'),
+    B1: translate(pl ? 'Samodzielna wypowiedź' : 'Самостійне мовлення'),
   };
   return (
     <section className="learning-roadmap">
       <h1>
         {preparation
-          ? pl
-            ? 'Twoja droga do Karty Polaka'
-            : 'Твій шлях до Карти поляка'
-          : pl
-            ? 'Twoja droga do polskiego'
-            : 'Твій шлях до польської'}
+          ? translate(pl ? 'Twoja droga do Karty Polaka' : 'Твій шлях до Карти поляка')
+          : translate(pl ? 'Twoja droga do polskiego' : 'Твій шлях до польської')}
       </h1>
       <p className="text-secondary">
-        {pl
-          ? 'Krok po kroku — albo od tematu, którego właśnie potrzebujesz.'
-          : 'Крок за кроком — або з теми, яка потрібна тобі зараз.'}
+        {translate(
+          pl
+            ? 'Krok po kroku — albo od tematu, którego właśnie potrzebujesz.'
+            : 'Крок за кроком — або з теми, яка потрібна тобі зараз.',
+        )}
       </p>
       {!preparation && (
         <div
           className="roadmap-stages"
           role="group"
-          aria-label={pl ? 'Poziom CEFR' : 'Рівень CEFR'}
+          aria-label={translate(pl ? 'Poziom CEFR' : 'Рівень CEFR')}
         >
           {Object.keys(learningPlan).map((value) => (
             <button
@@ -118,9 +116,7 @@ export default function LearningPlan({ openTopic, preparation = false }) {
         <Flag size={20} aria-hidden="true" />
         <h2>
           {preparation
-            ? pl
-              ? 'Plan przygotowania'
-              : 'План підготовки'
+            ? translate(pl ? 'Plan przygotowania' : 'План підготовки')
             : `${level} · ${stages[level]}`}
         </h2>
       </div>
@@ -162,7 +158,7 @@ export default function LearningPlan({ openTopic, preparation = false }) {
                   <button
                     className="serpentine-pin"
                     onClick={() => openTopic(item.topic)}
-                    aria-label={`${index}. ${item.title[language]}`}
+                    aria-label={`${index}. ${translate(item.title[contentLanguage(language)])}`}
                   >
                     {index}
                   </button>
@@ -174,13 +170,15 @@ export default function LearningPlan({ openTopic, preparation = false }) {
                 <div className="serpentine-caption">
                   <h3>
                     {item.topic ? (
-                      <button onClick={() => openTopic(item.topic)}>{item.title[language]}</button>
+                      <button onClick={() => openTopic(item.topic)}>
+                        {translate(item.title[contentLanguage(language)])}
+                      </button>
                     ) : (
-                      item.title[language]
+                      translate(item.title[contentLanguage(language)])
                     )}
                   </h3>
                   {!item.topic && !item.endpoint && (
-                    <small>{pl ? 'Jeszcze niedostępne' : 'Ще недоступно'}</small>
+                    <small>{translate(pl ? 'Jeszcze niedostępne' : 'Ще недоступно')}</small>
                   )}
                 </div>
               </li>
@@ -190,9 +188,11 @@ export default function LearningPlan({ openTopic, preparation = false }) {
       </div>
       <div className="roadmap-end">
         <p>
-          {pl
-            ? 'Koniec tego etapu — możesz wrócić do dowolnej lekcji.'
-            : 'Кінець цього етапу — можна повернутися до будь-якого уроку.'}
+          {translate(
+            pl
+              ? 'Koniec tego etapu — możesz wrócić do dowolnej lekcji.'
+              : 'Кінець цього етапу — можна повернутися до будь-якого уроку.',
+          )}
         </p>
         {!preparation && level !== 'B1' && (
           <button
@@ -202,23 +202,27 @@ export default function LearningPlan({ openTopic, preparation = false }) {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            {pl ? 'Następny etap' : 'Наступний етап'} <ArrowRight size={16} />
+            {translate(pl ? 'Następny etap' : 'Наступний етап')} <ArrowRight size={16} />
           </button>
         )}
       </div>
       {preparation && (
         <button className="btn btn-primary" onClick={() => openTopic('karta-practice')}>
-          {pl ? 'Przejdź do ćwiczeń' : 'Перейти до вправ'} <ArrowRight size={16} />
+          {translate(pl ? 'Przejdź do ćwiczeń' : 'Перейти до вправ')} <ArrowRight size={16} />
         </button>
       )}
       <p className="small text-secondary mt-4">
         {preparation
-          ? pl
-            ? 'Proponowana kolejność nauki, nie oficjalny program rozmowy. Każdy temat możesz otworzyć w dowolnym momencie.'
-            : 'Рекомендований порядок навчання, а не офіційна програма співбесіди. Кожну тему можна відкрити будь-коли.'
-          : pl
-            ? 'To sugerowana kolejność tematów, nie ocena Twojego poziomu. Wszystkie dostępne lekcje są otwarte; oznaczenia dotyczą materiałów, nie postępu.'
-            : 'Це рекомендована послідовність тем, а не оцінка твого рівня. Усі наявні уроки відкриті; позначки стосуються матеріалів, а не прогресу.'}
+          ? translate(
+              pl
+                ? 'Proponowana kolejność nauki, nie oficjalny program rozmowy. Każdy temat możesz otworzyć w dowolnym momencie.'
+                : 'Рекомендований порядок навчання, а не офіційна програма співбесіди. Кожну тему можна відкрити будь-коли.',
+            )
+          : translate(
+              pl
+                ? 'To sugerowana kolejność tematów, nie ocena Twojego poziomu. Wszystkie dostępne lekcje są otwarte; oznaczenia dotyczą materiałów, nie postępu.'
+                : 'Це рекомендована послідовність тем, а не оцінка твого рівня. Усі наявні уроки відкриті; позначки стосуються матеріалів, а не прогресу.',
+            )}
       </p>
     </section>
   );

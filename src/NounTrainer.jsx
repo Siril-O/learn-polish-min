@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLanguage } from './interface-language.js';
+import { useLanguage, translate, contentLanguage } from './interface-language.js';
 import { checkAnswer } from './logic.js';
 import {
   cases,
@@ -43,7 +43,7 @@ const categoryNames = {
 };
 export default function NounTrainer({ onBack, onFocusChange }) {
   const language = useLanguage();
-  const t = (pl, uk) => (language === 'pl' ? pl : uk);
+  const t = (pl, uk) => translate(language !== 'uk' ? pl : uk);
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -320,7 +320,9 @@ export default function NounTrainer({ onBack, onFocusChange }) {
           <h2 className="mt-3" lang="pl">
             {q.noun.lemma}
           </h2>
-          {q.noun.sense && <p className="text-secondary small">{q.noun.sense[language]}</p>}
+          {q.noun.sense && (
+            <p className="text-secondary small">{q.noun.sense[contentLanguage(language)]}</p>
+          )}
           <p>
             <strong>{caseNames[cases.indexOf(q.caseId)]}</strong> ·{' '}
             {q.number === 'sg' ? t('liczba pojedyncza', 'однина') : t('liczba mnoga', 'множина')} ·{' '}

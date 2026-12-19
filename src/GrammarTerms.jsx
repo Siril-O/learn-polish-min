@@ -1,6 +1,6 @@
 import { routeUrl, currentRoute, navigateRoute } from './navigation.js';
 import React, { useState } from 'react';
-import { useLanguage } from './interface-language.js';
+import { useLanguage, translate } from './interface-language.js';
 
 // Each concept has a stable address so lessons can reference the same explanation.
 export const grammarTerms = [
@@ -140,6 +140,24 @@ export const grammarTerms = [
     'przysłów[a-ząćęłńóśźż]*|прислівник[а-яіїєґ]*',
   ],
 ];
+const belarusianPatterns = {
+  pronoun: 'займеннік[а-яіўё]*',
+  noun: 'назоўнік[а-яіўё]*',
+  verb: 'дзеяслоў[а-яіўё]*|дзеяслов[а-яіўё]*',
+  adjective: 'прыметнік[а-яіўё]*',
+  case: 'склон[а-яіўё]*',
+  gender: 'род|роду|родзе',
+  number: 'лік|ліку|лікам',
+  person: 'асоб[а-яіўё]*',
+  infinitive: 'інфінітыў[а-яіўё]*',
+  tense: 'час[а-яіўё]*',
+  aspect: 'трыванн[а-яіўё]*',
+  preposition: 'прыназоўнік[а-яіўё]*',
+  ending: 'канчат[а-яіўё]*',
+  subject: 'дзейнік[а-яіўё]*',
+  adverb: 'прыслоў[а-яіўё]*',
+};
+for (const term of grammarTerms) term[6] += `|${belarusianPatterns[term[0]]}`;
 const pattern = new RegExp(
   `(?<![\\p{L}])(${grammarTerms.map((t) => t[6]).join('|')})(?![\\p{L}])`,
   'giu',
@@ -147,7 +165,7 @@ const pattern = new RegExp(
 function InlineGrammarTerm({ term, children }) {
   const [open, setOpen] = useState(false);
   const language = useLanguage();
-  const pl = language === 'pl';
+  const pl = language !== 'uk';
   return (
     <span className="inline-grammar-term">
       <button
@@ -162,9 +180,11 @@ function InlineGrammarTerm({ term, children }) {
       </button>
       {open && (
         <span className="inline-term-definition">
-          <strong>{term[pl ? 1 : 2]}</strong> {term[pl ? 3 : 4]}{' '}
-          <a href={routeUrl(`grammar/${term[5]}`)}>{pl ? 'Pełna lekcja' : 'Повний урок'}</a>{' '}
-          <button onClick={() => setOpen(false)}>{pl ? 'Zamknij' : 'Закрити'}</button>
+          <strong>{translate(term[pl ? 1 : 2])}</strong> {translate(term[pl ? 3 : 4])}{' '}
+          <a href={routeUrl(`grammar/${term[5]}`)}>
+            {translate(pl ? 'Pełna lekcja' : 'Повний урок')}
+          </a>{' '}
+          <button onClick={() => setOpen(false)}>{translate(pl ? 'Zamknij' : 'Закрити')}</button>
         </span>
       )}
     </span>
@@ -186,21 +206,25 @@ export function LinkedGrammarText({ children }) {
   });
 }
 export function GrammarTerms({ language, termId }) {
-  const pl = language === 'pl';
+  const pl = language !== 'uk';
   const selected = grammarTerms.find((t) => t[0] === termId);
   return (
     <section className="grammar-definitions">
-      <h1>{selected ? selected[pl ? 1 : 2] : pl ? 'Pojęcia gramatyczne' : 'Граматичні поняття'}</h1>
+      <h1>
+        {selected
+          ? translate(selected[pl ? 1 : 2])
+          : translate(pl ? 'Pojęcia gramatyczne' : 'Граматичні поняття')}
+      </h1>
       {(selected ? [selected] : grammarTerms).map((term) => (
         <article key={term[0]}>
           {!selected && (
             <h2>
-              <a href={routeUrl(`grammar/terms/${term[0]}`)}>{term[pl ? 1 : 2]}</a>
+              <a href={routeUrl(`grammar/terms/${term[0]}`)}>{translate(term[pl ? 1 : 2])}</a>
             </h2>
           )}
-          <p>{term[pl ? 3 : 4]}</p>
+          <p>{translate(term[pl ? 3 : 4])}</p>
           <a href={routeUrl(`grammar/${term[5]}`)}>
-            {pl ? 'Przejdź do lekcji' : 'Перейти до уроку'} →
+            {translate(pl ? 'Przejdź do lekcji' : 'Перейти до уроку')} →
           </a>
         </article>
       ))}

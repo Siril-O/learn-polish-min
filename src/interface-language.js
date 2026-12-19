@@ -1,15 +1,17 @@
+import { belarusian } from './locales/be.js';
 import { useSyncExternalStore } from 'react';
 
 export const LANGUAGE_KEY = 'polski-praktyka:language';
 let language = 'pl';
 try {
-  if (localStorage.getItem(LANGUAGE_KEY) === 'uk') language = 'uk';
+  const saved = localStorage.getItem(LANGUAGE_KEY);
+  if (['pl', 'uk', 'be'].includes(saved)) language = saved;
 } catch {
   /* Storage is optional. */
 }
 const listeners = new Set();
 export function setLanguage(value) {
-  if (!['pl', 'uk'].includes(value)) return;
+  if (!['pl', 'uk', 'be'].includes(value)) return;
   language = value;
   try {
     localStorage.setItem(LANGUAGE_KEY, value);
@@ -273,7 +275,20 @@ const polish = {
   'Про себе': 'O sobie',
 };
 
+export function contentLanguage(value) {
+  return value === 'uk' ? 'uk' : 'pl';
+}
+
 export function translate(value) {
+  if (language === 'be') {
+    if (Array.isArray(value)) return value.map(translate);
+    if (typeof value !== 'string') return value;
+    const key = value.replace(/\s+/g, ' ').trim();
+    const source = polish[key] ?? (key === '· вивчено' ? '· opanowane' : key);
+    const translated = belarusian[source.trim()] ?? source;
+    // Preserve surrounding whitespace in inline labels.
+    return value.replace(value.trim(), translated);
+  }
   if (language !== 'pl' || typeof value !== 'string') return value;
   const key = value.replace(/\s+/g, ' ').trim();
   if (polish[key]) return value.replace(key, polish[key]);

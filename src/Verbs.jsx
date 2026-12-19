@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { ArrowRight, ExternalLink, Search } from 'lucide-react';
-import { useLanguage } from './interface-language.js';
+import { useLanguage, translate } from './interface-language.js';
 import { verbs, verbSources } from './content/verbs.js';
 
 const labels = {
@@ -77,17 +77,32 @@ function PastForm({ verb, index, gender }) {
   if (index === 2) {
     return (
       <>
-        <div>on: {verb.past.masculine[2]}</div>
-        <div>ona: {verb.past.feminine[2]}</div>
-        <div>ono: {verb.past.neuter}</div>
+        <div>
+          {translate('on: ')}
+          {verb.past.masculine[2]}
+        </div>
+        <div>
+          {translate('ona: ')}
+          {verb.past.feminine[2]}
+        </div>
+        <div>
+          {translate('ono: ')}
+          {verb.past.neuter}
+        </div>
       </>
     );
   }
   if (index === 5) {
     return (
       <>
-        <div>oni: {verb.past.masculine[5]}</div>
-        <div>one: {verb.past.feminine[5]}</div>
+        <div>
+          {translate('oni: ')}
+          {verb.past.masculine[5]}
+        </div>
+        <div>
+          {translate('one: ')}
+          {verb.past.feminine[5]}
+        </div>
       </>
     );
   }
@@ -95,8 +110,11 @@ function PastForm({ verb, index, gender }) {
 }
 
 export default function Verbs({ practice, initialVerbId }) {
-  const language = useLanguage() === 'uk' ? 'uk' : 'pl';
-  const text = labels[language];
+  const interfaceLanguage = useLanguage();
+  const language = interfaceLanguage === 'uk' ? 'uk' : 'pl';
+  const text = Object.fromEntries(
+    Object.entries(labels[language]).map(([key, value]) => [key, translate(value)]),
+  );
   const id = useId();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(
@@ -125,7 +143,7 @@ export default function Verbs({ practice, initialVerbId }) {
   }
 
   return (
-    <section lang={language} aria-label={text.conjugation}>
+    <section lang={interfaceLanguage} aria-label={text.conjugation}>
       <div className="row g-3 mb-3">
         <div className="col-12 col-md-6">
           <label className="form-label" htmlFor={`${id}-search`}>
@@ -203,7 +221,7 @@ export default function Verbs({ practice, initialVerbId }) {
             )}
           </div>
           <label className="form-label" htmlFor={`${id}-tense`}>
-            {language === 'pl' ? 'Pokaż czas' : 'Показати час'}
+            {translate(language !== 'uk' ? 'Pokaż czas' : 'Показати час')}
           </label>
           <select
             id={`${id}-tense`}
@@ -212,7 +230,7 @@ export default function Verbs({ practice, initialVerbId }) {
             onChange={(event) => setTense(event.target.value)}
           >
             <option value="all">
-              {language === 'pl' ? 'Porównaj wszystkie czasy' : 'Порівняти всі часи'}
+              {translate(language !== 'uk' ? 'Porównaj wszystkie czasy' : 'Порівняти всі часи')}
             </option>
             {['present', 'past', 'future'].map((value) => (
               <option key={value} value={value}>
@@ -297,7 +315,7 @@ export default function Verbs({ practice, initialVerbId }) {
                 text.noPartner
               )}
             </p>
-            <p>{selected.aspect.note[language]}</p>
+            <p lang={language}>{selected.aspect.note[language]}</p>
           </details>
           <details className="reference-section">
             <summary>{text.government}</summary>
@@ -341,7 +359,7 @@ export default function Verbs({ practice, initialVerbId }) {
           {selected.notes[language] && (
             <details className="reference-section">
               <summary>{text.notes}</summary>
-              <p>{selected.notes[language]}</p>
+              <p lang={language}>{selected.notes[language]}</p>
             </details>
           )}
         </>

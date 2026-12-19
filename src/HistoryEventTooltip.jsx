@@ -1,3 +1,4 @@
+import { translate } from './interface-language.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
 import HistoryBackground from './HistoryBackground.jsx';
@@ -50,7 +51,7 @@ export default function HistoryEventTooltip({ label, entryId, language }) {
             <button
               type="button"
               className="btn btn-outline-secondary icon-btn"
-              aria-label={language === 'pl' ? 'Zamknij kontekst' : 'Закрити контекст'}
+              aria-label={translate(language !== 'uk' ? 'Zamknij kontekst' : 'Закрити контекст')}
               onClick={close}
             >
               <X size={18} />
