@@ -1,3 +1,4 @@
+import { routeUrl, currentRoute, navigateRoute } from './navigation.js';
 import React from 'react';
 import { LinkedGrammarText } from './GrammarTerms.jsx';
 import { lessonIntroductions } from './content/lesson-introductions.js';
@@ -85,7 +86,7 @@ export default function StructuredLesson({ topic, language, topics, DataTable, g
           const target = topics.find((t) => t.id === id);
           return (
             target && (
-              <a key={id} href={`#grammar/${id}`}>
+              <a key={id} href={routeUrl(`grammar/${id}`)}>
                 {translate(target.title)}
               </a>
             )

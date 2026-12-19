@@ -1,3 +1,4 @@
+import { routeUrl, currentRoute, navigateRoute } from './navigation.js';
 import React, { useState } from 'react';
 import { useLanguage } from './interface-language.js';
 
@@ -162,7 +163,7 @@ function InlineGrammarTerm({ term, children }) {
       {open && (
         <span className="inline-term-definition">
           <strong>{term[pl ? 1 : 2]}</strong> {term[pl ? 3 : 4]}{' '}
-          <a href={`#grammar/${term[5]}`}>{pl ? 'Pełna lekcja' : 'Повний урок'}</a>{' '}
+          <a href={routeUrl(`grammar/${term[5]}`)}>{pl ? 'Pełna lekcja' : 'Повний урок'}</a>{' '}
           <button onClick={() => setOpen(false)}>{pl ? 'Zamknij' : 'Закрити'}</button>
         </span>
       )}
@@ -194,11 +195,13 @@ export function GrammarTerms({ language, termId }) {
         <article key={term[0]}>
           {!selected && (
             <h2>
-              <a href={`#grammar/terms/${term[0]}`}>{term[pl ? 1 : 2]}</a>
+              <a href={routeUrl(`grammar/terms/${term[0]}`)}>{term[pl ? 1 : 2]}</a>
             </h2>
           )}
           <p>{term[pl ? 3 : 4]}</p>
-          <a href={`#grammar/${term[5]}`}>{pl ? 'Przejdź do lekcji' : 'Перейти до уроку'} →</a>
+          <a href={routeUrl(`grammar/${term[5]}`)}>
+            {pl ? 'Przejdź do lekcji' : 'Перейти до уроку'} →
+          </a>
         </article>
       ))}
     </section>

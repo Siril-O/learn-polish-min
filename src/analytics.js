@@ -1,6 +1,17 @@
+import { urlForRoute } from './url-paths.js';
 export const measurementId = 'G-WGNJPHP7HP';
 export const consentKey = 'polski-praktyka-analytics-consent';
-const routes = new Set(['plan', 'grammar', 'practice', 'karta', 'vocabulary', 'settings', 'about']);
+const routes = new Set([
+  'plan',
+  'grammar',
+  'practice',
+  'karta',
+  'karta-plan',
+  'karta-practice',
+  'vocabulary',
+  'settings',
+  'about',
+]);
 let initialized = false;
 let lastRoute = null;
 
@@ -62,7 +73,7 @@ export function trackPage(route) {
   // Only known section names are sent, never answers, search terms or arbitrary URL parameters.
   window.gtag('event', 'page_view', {
     page_title: `Polski Praktyka - ${route}`,
-    page_location: `https://siril-o.github.io/learn-polish-min/#${route}`,
+    page_location: `https://siril-o.github.io${urlForRoute(route, '/learn-polish-min/')}`,
     page_referrer: '',
   });
 }

@@ -1,37 +1,346 @@
+import { routeUrl, currentRoute, navigateRoute } from './navigation.js';
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen, GraduationCap } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  GraduationCap,
+  Check,
+  Map,
+  MessageCircle,
+  PenLine,
+} from 'lucide-react';
 import { useLanguage } from './interface-language.js';
 
 export default function About({ navigate }) {
   const pl = useLanguage() === 'pl';
   const [answer, setAnswer] = useState(null);
-  const go = (e, route) => { e.preventDefault(); navigate(route); };
-  const paths = pl ? [
-    ['Chcę poprawić polski', 'Reguły, przykłady i ćwiczenia. Od końcówek do samodzielnych zdań.', 'Przypadki · Czasowniki · Pisanie i tłumaczenie', 'Gramatyka', 'grammar'],
-    ['Przygotowuję się do Karty Polaka', 'Poznaj wydarzenia, nie tylko daty. Zrozum tradycje i sprawdź, co pamiętasz.', 'Historia · Tradycje · Kontekst i źródła', 'Karta Polaka', 'karta'],
-  ] : [
-    ['Хочу покращити польську', 'Правила, приклади й вправи. Від закінчень до самостійних речень.', 'Відмінки · Дієслова · Письмо й переклад', 'Граматика', 'grammar'],
-    ['Готуюся до Карти поляка', 'Вивчай події, а не лише дати. Зрозумій традиції та перевір, що пам’ятаєш.', 'Історія · Традиції · Контекст і джерела', 'Карта поляка', 'karta'],
+  const go = (event, route) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(route);
+  };
+  const paths = [
+    {
+      route: 'plan',
+      icon: BookOpen,
+      style: 'language',
+      title: pl ? 'Język polski' : 'Польська мова',
+      intro: pl
+        ? 'Zrozum reguły. Zacznij ich używać.'
+        : 'Зрозумій правила. Навчись їх застосовувати.',
+      description: pl
+        ? 'Przejdź od prostych zdań do trudniejszych form. Ucz się po kolei albo wróć do tematu, który sprawia Ci trudność.'
+        : 'Рухайся від простих речень до складніших форм. Вчися послідовно або повернися до теми, яка викликає труднощі.',
+      features: pl
+        ? [
+            'Plan tematów A1–B1',
+            'Przypadki, czasowniki i czytelne tabele',
+            'Ćwiczenia z wyjaśnieniem odpowiedzi',
+          ]
+        : [
+            'План тем A1–B1',
+            'Відмінки, дієслова та зрозумілі таблиці',
+            'Вправи з поясненням відповідей',
+          ],
+      action: pl ? 'Otwórz plan nauki' : 'Відкрити план навчання',
+    },
+    {
+      route: 'karta-plan',
+      icon: GraduationCap,
+      style: 'karta',
+      title: 'Karta Polaka',
+      intro: pl
+        ? 'Poznaj Polskę. Przygotuj własne odpowiedzi.'
+        : 'Пізнавай Польщу. Готуй власні відповіді.',
+      description: pl
+        ? 'Połącz historię i tradycje z przygotowaniem do rozmowy. Poznaj kontekst wydarzeń i ćwicz opowiadanie o sobie.'
+        : 'Поєднуй історію та традиції з підготовкою до співбесіди. Дізнавайся контекст подій і тренуй розповідь про себе.',
+      features: pl
+        ? [
+            'Plan przygotowania temat po temacie',
+            'Historia, symbole i tradycje',
+            'Testy oraz pytania do rozmowy',
+          ]
+        : [
+            'План підготовки за темами',
+            'Історія, символи та традиції',
+            'Тести та питання для співбесіди',
+          ],
+      action: pl ? 'Otwórz plan przygotowania' : 'Відкрити план підготовки',
+    },
   ];
-  const faq = pl ? [
-    ['Czy to jest bezpłatne?', 'Tak. Materiały i ćwiczenia są dostępne bez opłat i rejestracji.'],
-    ['Gdzie zapisuje się postęp?', 'W tej przeglądarce, bez synchronizacji między urządzeniami. W Ustawieniach możesz wyeksportować kopię i ją przywrócić. Usunięcie danych przeglądarki może usunąć postęp.'],
-    ['Czy to zastępuje rozmowę po polsku?', 'Nie. Warto też odpowiadać na głos. To narzędzie do nauki, nie oficjalny egzamin ani gwarancja otrzymania Karty Polaka.'],
-  ] : [
-    ['Чи це безкоштовно?', 'Так. Матеріали й вправи доступні без оплати та реєстрації.'],
-    ['Де зберігається прогрес?', 'У цьому браузері, без синхронізації між пристроями. У налаштуваннях можна експортувати копію й відновити її. Очищення даних браузера може видалити прогрес.'],
-    ['Чи замінює це розмовну практику?', 'Ні. Варто також відповідати вголос. Це навчальний інструмент, не офіційний іспит чи гарантія отримання Карти поляка.'],
-  ];
-  return <article className="about-page landing-page">
-    <header className="landing-intro"><h1>Polski Praktyka</h1><p className="lead">{pl ? 'Zrozum gramatykę. Ćwicz odpowiedzi. Przygotuj się do rozmowy o Kartę Polaka.' : 'Зрозумій граматику. Тренуй відповіді. Готуйся до співбесіди на Карту поляка.'}</p><a className="btn btn-success" href="#plan" onClick={(e) => go(e, 'plan')}>{pl ? 'Zacznij naukę' : 'Почати навчання'} <ArrowRight size={17} /></a></header>
-    <section className="about-demo" aria-labelledby="demo-title"><div className="about-demo-label">{pl ? 'Jedno zdanie. Pierwszy krok.' : 'Одне речення. Перший крок.'}</div><h2 id="demo-title" lang="pl">Nie mam <span>{answer === 'czasu' ? 'czasu' : '___'}</span>.</h2>
-      <div className="d-flex flex-wrap gap-2" role="group" aria-label={pl ? 'Uzupełnij zdanie' : 'Доповни речення'}>{['czas', 'czasu', 'czasem', 'czasowi', 'czasie'].map((option) => <button key={option} className={`btn ${answer === option ? (option === 'czasu' ? 'btn-success' : 'btn-dark') : 'btn-outline-dark'}`} aria-pressed={answer === option} onClick={() => setAnswer(option)} lang="pl">{option}</button>)}</div>
-      <div className="about-demo-feedback" aria-live="polite">{answer ? <><strong>{answer === 'czasu' ? (pl ? 'Tak, czasu!' : 'Так, czasu!') : (pl ? 'Poprawna forma: czasu.' : 'Правильна форма: czasu.')}</strong>{' '}{pl ? 'Po „nie mam” używamy dopełniacza: kogo? czego? — czasu.' : 'Після «nie mam» вживаємо родовий відмінок: кого? чого? — часу.'}</> : (pl ? 'Mam czas. Ale: nie mam…' : 'Маю час. Але: не маю…')}</div>
-    </section>
-    <div className="landing-benefits">{(pl ? ['Bez opłat', 'Bez rejestracji', 'Wyjaśnienia PL / UK'] : ['Безкоштовно', 'Без реєстрації', 'Пояснення PL / UK']).map((s) => <span key={s}>{s}</span>)}</div>
-    <div className="landing-paths">{paths.map(([title, desc, topics, label, route]) => <section key={route}>{route === 'grammar' ? <BookOpen size={28} /> : <GraduationCap size={28} />}<h2 className="h4 mt-3">{title}</h2><p>{desc}</p><p className="small text-secondary">{topics}</p><a href={`#${route}`} onClick={(e) => go(e, route)}>{label} <ArrowRight size={17} /></a></section>)}</div>
-    <section className="about-faq border-top py-4"><h2 className="h4">{pl ? 'Dobrze wiedzieć' : 'Варто знати'}</h2>{faq.map(([q, a]) => <details className="py-3 border-bottom" key={q}><summary className="fw-semibold">{q}</summary><p className="mt-2 mb-0">{a}</p></details>)}</section>
-    <section className="landing-finish"><h2 className="h4">{pl ? 'Zacznij od jednego tematu.' : 'Почни з однієї теми.'}</h2><a className="btn btn-success" href="#plan" onClick={(e) => go(e, 'plan')}>{pl ? 'Wybierz pierwszy temat' : 'Обрати першу тему'} <ArrowRight size={17} /></a></section>
-    <div className="d-flex flex-wrap gap-4 py-3 border-top"><a href="https://github.com/Siril-O" target="_blank" rel="noreferrer">Siril-O</a><a href="https://github.com/Siril-O/learn-polish-min" target="_blank" rel="noreferrer">GitHub</a><a href="#settings" onClick={(e) => go(e, 'settings')}>{pl ? 'Ustawienia i prywatność' : 'Налаштування та приватність'}</a></div>
-  </article>;
+  const steps = pl
+    ? [
+        [Map, 'Wybierz temat', 'Podążaj za planem albo zacznij od tego, czego potrzebujesz.'],
+        [
+          BookOpen,
+          'Zrozum na przykładzie',
+          'Czytaj po polsku. Przełącz na ukraiński, gdy potrzebujesz wyjaśnienia.',
+        ],
+        [PenLine, 'Sprawdź się', 'Odpowiadaj, poznawaj wyjaśnienia i wracaj do swoich błędów.'],
+      ]
+    : [
+        [Map, 'Обери тему', 'Рухайся за планом або почни з того, що потрібно саме зараз.'],
+        [
+          BookOpen,
+          'Зрозумій на прикладі',
+          'Читай польською. Перемикай на українську, коли потрібне пояснення.',
+        ],
+        [PenLine, 'Перевір себе', 'Відповідай, читай пояснення та повертайся до своїх помилок.'],
+      ];
+  const faq = pl
+    ? [
+        [
+          'Czy potrzebuję konta?',
+          'Nie. Materiały i ćwiczenia są bezpłatne i dostępne bez rejestracji.',
+        ],
+        [
+          'Czy mogę korzystać z obu ścieżek?',
+          'Tak. W menu znajdziesz osobno Język polski i Kartę Polaka. Możesz przechodzić między nimi w dowolnym momencie.',
+        ],
+        [
+          'Czy muszę znać polski, żeby zacząć?',
+          'Możesz zacząć od podstaw. Wyjaśnienia są dostępne po polsku i ukraińsku; polskie przykłady pomagają stopniowo oswoić język.',
+        ],
+        [
+          'Gdzie zapisują się moje wyniki?',
+          'W tej przeglądarce, bez synchronizacji między urządzeniami. Ustawienia pozwalają eksportować i przywracać dane głównej aplikacji; wyniki trenera rzeczowników są zapisywane osobno. Usunięcie danych przeglądarki może usunąć wyniki.',
+        ],
+        [
+          'Czy to jest oficjalny kurs do Karty Polaka?',
+          'Nie. To narzędzie do samodzielnej nauki, nie oficjalny program ani gwarancja otrzymania Karty Polaka. Pytania pomagają ćwiczyć, ale warto też rozmawiać po polsku na głos.',
+        ],
+      ]
+    : [
+        [
+          'Чи потрібен обліковий запис?',
+          'Ні. Матеріали та вправи безкоштовні й доступні без реєстрації.',
+        ],
+        [
+          'Чи можна користуватися обома напрямами?',
+          'Так. У меню є окремі розділи Польська мова та Карта поляка. Перемикайся між ними будь-коли.',
+        ],
+        [
+          'Чи потрібно вже знати польську?',
+          'Можна почати з основ. Пояснення доступні польською та українською, а польські приклади допомагають поступово звикнути до мови.',
+        ],
+        [
+          'Де зберігаються результати?',
+          'У цьому браузері, без синхронізації між пристроями. У налаштуваннях можна експортувати й відновити дані основного застосунку; результати тренажера іменників зберігаються окремо. Очищення даних браузера може видалити результати.',
+        ],
+        [
+          'Це офіційний курс для Карти поляка?',
+          'Ні. Це інструмент для самостійного навчання, а не офіційна програма чи гарантія отримання Карти поляка. Питання допомагають тренуватися, але також варто розмовляти польською вголос.',
+        ],
+      ];
+  return (
+    <article className="about-page landing-page landing-redesign">
+      <header className="landing-hero">
+        <p className="landing-eyebrow">
+          {pl ? 'Dwie ścieżki. Twoje tempo.' : 'Два напрями. Твій темп.'}
+        </p>
+        <h1>
+          {pl ? 'Polski na co dzień.' : 'Польська на щодень.'}
+          <br />
+          <span>{pl ? 'Polska bliżej Ciebie.' : 'Польща ближче до тебе.'}</span>
+        </h1>
+        <p className="landing-lead">
+          {pl
+            ? 'Ucz się języka polskiego lub przygotuj się do rozmowy o Kartę Polaka. Jasne wyjaśnienia, przykłady i ćwiczenia — w jednym miejscu.'
+            : 'Вивчай польську мову або готуйся до співбесіди на Карту поляка. Зрозумілі пояснення, приклади та вправи — в одному місці.'}
+        </p>
+        <ul
+          className="landing-reassurance"
+          aria-label={pl ? 'Dostęp do nauki' : 'Доступ до навчання'}
+        >
+          {(pl
+            ? ['Bezpłatnie', 'Bez konta', 'Po polsku i ukraińsku']
+            : ['Безкоштовно', 'Без облікового запису', 'Польською та українською']
+          ).map((text) => (
+            <li key={text}>
+              <Check size={16} aria-hidden="true" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </header>
+      <section className="landing-entry" aria-labelledby="choose-path">
+        <h2 id="choose-path">{pl ? 'Od czego chcesz zacząć?' : 'З чого хочеш почати?'}</h2>
+        <div className="landing-track-grid">
+          {paths.map(
+            ({ route, icon: Icon, style, title, intro, description, features, action }) => (
+              <a
+                key={route}
+                href={routeUrl(`${route}`)}
+                onClick={(event) => go(event, route)}
+                className={`landing-track-card landing-track-${style}`}
+                aria-labelledby={`track-${route}`}
+              >
+                <div className="landing-track-heading">
+                  <span className="landing-track-icon">
+                    <Icon size={25} aria-hidden="true" />
+                  </span>
+                  <h3 id={`track-${route}`}>{title}</h3>
+                </div>
+                <p className="landing-track-intro">{intro}</p>
+                <p className="landing-track-description">{description}</p>
+                <ul>
+                  {features.map((text) => (
+                    <li key={text}>
+                      <Check size={16} aria-hidden="true" />
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+                <span className="landing-track-action">
+                  {action}
+                  <ArrowRight size={19} aria-hidden="true" />
+                </span>
+              </a>
+            ),
+          )}
+        </div>
+        <p className="landing-choice-note">
+          {pl
+            ? 'Nie musisz wybierać na stałe. Obie ścieżki są zawsze dostępne w menu.'
+            : 'Не потрібно обирати назавжди. Обидва напрями завжди доступні в меню.'}
+        </p>
+      </section>
+      <section className="landing-method" aria-labelledby="method-title">
+        <h2 id="method-title">
+          {pl ? 'Małe kroki. Coraz więcej pewności.' : 'Малі кроки. Більше впевненості.'}
+        </h2>
+        <ol>
+          {steps.map(([Icon, title, description], index) => (
+            <li key={title}>
+              <span className="landing-step-number">0{index + 1}</span>
+              <Icon size={21} aria-hidden="true" />
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="landing-examples" aria-labelledby="examples-title">
+        <div className="landing-example-intro">
+          <p className="landing-eyebrow">
+            {pl ? 'Zobacz, jak to działa' : 'Подивись, як це працює'}
+          </p>
+          <h2 id="examples-title">
+            {pl ? 'Nie tylko odpowiedź. Także wyjaśnienie.' : 'Не лише відповідь. Ще й пояснення.'}
+          </h2>
+          <p>
+            {pl
+              ? 'Spróbuj krótkiego ćwiczenia. Błąd to wskazówka, do czego warto wrócić.'
+              : 'Спробуй коротку вправу. Помилка підказує, що варто повторити.'}
+          </p>
+          <a href={routeUrl('grammar')} onClick={(event) => go(event, 'grammar')}>
+            {pl ? 'Zobacz tematy gramatyczne' : 'Переглянути теми граматики'}{' '}
+            <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="about-demo" aria-labelledby="demo-title">
+          <div className="about-demo-label">{pl ? 'Uzupełnij zdanie' : 'Доповни речення'}</div>
+          <h3 id="demo-title" lang="pl">
+            Nie mam <span>{answer === 'czasu' ? 'czasu' : '___'}</span>.
+          </h3>
+          <div
+            className="d-flex flex-wrap gap-2"
+            role="group"
+            aria-label={pl ? 'Wybierz formę słowa czas' : 'Обери форму слова czas'}
+          >
+            {['czas', 'czasu', 'czasem', 'czasowi', 'czasie'].map((option) => (
+              <button
+                key={option}
+                className={`btn ${answer === option ? (option === 'czasu' ? 'btn-success' : 'btn-dark') : 'btn-outline-dark'}`}
+                aria-pressed={answer === option}
+                onClick={() => setAnswer(option)}
+                lang="pl"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          <div className="about-demo-feedback" aria-live="polite">
+            {answer ? (
+              <>
+                <strong>
+                  {answer === 'czasu'
+                    ? pl
+                      ? 'Tak, czasu!'
+                      : 'Так, czasu!'
+                    : pl
+                      ? 'Poprawna forma: czasu.'
+                      : 'Правильна форма: czasu.'}
+                </strong>{' '}
+                {pl
+                  ? 'Po „nie mam” używamy dopełniacza: kogo? czego? — czasu.'
+                  : 'Після «nie mam» вживаємо родовий відмінок: кого? чого? — часу.'}
+              </>
+            ) : pl ? (
+              'Mam czas. Ale: nie mam…'
+            ) : (
+              'Маю час. Але: не маю…'
+            )}
+          </div>
+        </div>
+      </section>
+      <section className="landing-interview-preview">
+        <MessageCircle size={25} aria-hidden="true" />
+        <div>
+          <h2>
+            {pl ? 'A jeśli przygotowujesz się do rozmowy?' : 'А якщо готуєшся до співбесіди?'}
+          </h2>
+          <p>
+            {pl
+              ? 'Poznaj pytania i przykłady odpowiedzi. Następnie opowiedz własnymi słowami o sobie, rodzinie i tradycjach — najlepiej na głos.'
+              : 'Переглянь питання та приклади відповідей. Потім розкажи своїми словами про себе, родину та традиції — найкраще вголос.'}
+          </p>
+          <a href={routeUrl('karta/interview')} onClick={(event) => go(event, 'karta/interview')}>
+            {pl ? 'Zobacz pytania do rozmowy' : 'Переглянути питання для співбесіди'}{' '}
+            <ArrowRight size={16} />
+          </a>
+        </div>
+      </section>
+      <section className="about-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">{pl ? 'Zanim zaczniesz' : 'Перш ніж почати'}</h2>
+        {faq.map(([question, text]) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{text}</p>
+          </details>
+        ))}
+      </section>
+      <section className="landing-final">
+        <h2>{pl ? 'Twój następny krok? Pierwszy temat.' : 'Твій наступний крок? Перша тема.'}</h2>
+        <div>
+          {paths.map((path) => (
+            <a
+              className="btn btn-outline-success"
+              key={path.route}
+              href={routeUrl(`${path.route}`)}
+              onClick={(event) => go(event, path.route)}
+            >
+              {path.title}
+              <ArrowRight size={17} />
+            </a>
+          ))}
+        </div>
+      </section>
+      <nav
+        className="landing-resource-links"
+        aria-label={pl ? 'Informacje o projekcie' : 'Інформація про проєкт'}
+      >
+        <a href="https://github.com/Siril-O" target="_blank" rel="noreferrer">
+          Siril-O
+        </a>
+        <a href="https://github.com/Siril-O/learn-polish-min" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <a href={routeUrl('settings')} onClick={(event) => go(event, 'settings')}>
+          {pl ? 'Ustawienia i prywatność' : 'Налаштування та приватність'}
+        </a>
+      </nav>
+    </article>
+  );
 }

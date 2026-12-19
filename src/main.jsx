@@ -1,7 +1,9 @@
+import { pageMetadata } from './page-metadata.js';
+import { routeUrl, currentRoute, navigateRoute, installNavigation } from './navigation.js';
 import StructuredLesson from './StructuredLesson.jsx';
 import { GrammarTerms, LinkedGrammarText, grammarTerms } from './GrammarTerms.jsx';
 import { BeginnerByc } from './BeginnerByc.jsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BookOpen,
@@ -63,6 +65,7 @@ import {
   advanceSession,
   recordCompleted,
 } from './logic';
+installNavigation();
 const routes = [
   ['plan', 'План навчання', Map],
   ['grammar', 'Граматика', BookOpen],
@@ -389,9 +392,9 @@ function Grammar({ selected, select, practice }) {
   const [cefr, setCefr] = useState('all');
   const lessonHeading = useRef(null);
   const [catalogueTarget, setCatalogueTarget] = useState(null);
-  const grammarPath = location.hash;
+  const grammarPath = currentRoute();
   useEffect(() => {
-    if (grammarPath === '#grammar' && catalogueTarget) {
+    if (grammarPath === 'grammar' && catalogueTarget) {
       document
         .getElementById(`grammar-group-${groups.indexOf(catalogueTarget)}`)
         ?.scrollIntoView({ block: 'start' });
@@ -406,9 +409,17 @@ function Grammar({ selected, select, practice }) {
       .toLowerCase()
       .includes(search.toLowerCase());
   });
-  if (!location.hash.split('/')[1])
+  if (!currentRoute().split('/')[1])
     return (
       <section className="grammar-catalogue">
+        <nav
+          className="grammar-breadcrumbs"
+          aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
+        >
+          <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{translate('Граматика')}</span>
+        </nav>
         <h1>{translate('Граматика')}</h1>
         <p className="text-secondary">
           {language === 'pl'
@@ -448,7 +459,7 @@ function Grammar({ selected, select, practice }) {
                 <ul>
                   {entries.map((entry) => (
                     <li key={entry.id}>
-                      <a href={`#grammar/${entry.id}`} onClick={() => select(entry.id)}>
+                      <a href={routeUrl(`grammar/${entry.id}`)} onClick={() => select(entry.id)}>
                         {translate(entry.title)}
                         <ChevronRight size={17} aria-hidden="true" />
                       </a>
@@ -462,18 +473,34 @@ function Grammar({ selected, select, practice }) {
         {!visible.length && <p>{translate('Тем не знайдено.')}</p>}
       </section>
     );
-  if (location.hash.split('/')[1] === 'terms')
+  if (currentRoute().split('/')[1] === 'terms')
     return (
       <>
         <nav
           className="grammar-breadcrumbs"
           aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
         >
-          <a href="#grammar">{translate('Граматика')}</a>
+          <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
           <span aria-hidden="true">›</span>
-          <a href="#grammar/terms">{language === 'pl' ? 'Pojęcia' : 'Поняття'}</a>
+          <a href={routeUrl('grammar')}>{translate('Граматика')}</a>
+          <span aria-hidden="true">›</span>
+          {grammarTerms.some((t) => t[0] === currentRoute().split('/')[2]) ? (
+            <>
+              <a href={routeUrl('grammar/terms')}>{language === 'pl' ? 'Pojęcia' : 'Поняття'}</a>
+              <span aria-hidden="true">›</span>
+              <span aria-current="page">
+                {
+                  grammarTerms.find((t) => t[0] === currentRoute().split('/')[2])[
+                    language === 'pl' ? 1 : 2
+                  ]
+                }
+              </span>
+            </>
+          ) : (
+            <span aria-current="page">{language === 'pl' ? 'Pojęcia' : 'Поняття'}</span>
+          )}
         </nav>
-        <GrammarTerms language={language} termId={location.hash.split('/')[2]} />
+        <GrammarTerms language={language} termId={currentRoute().split('/')[2]} />
       </>
     );
   return (
@@ -482,9 +509,11 @@ function Grammar({ selected, select, practice }) {
         aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Навігаційний шлях'}
         className="grammar-breadcrumbs"
       >
+        <a href={routeUrl('plan')}>{language === 'pl' ? 'Język polski' : 'Польська мова'}</a>
+        <span aria-hidden="true">›</span>
         <button
           onClick={() => {
-            location.hash = 'grammar';
+            navigateRoute('grammar');
           }}
         >
           {translate('Граматика')}
@@ -495,7 +524,7 @@ function Grammar({ selected, select, practice }) {
             setSearch('');
             setCefr('all');
             setCatalogueTarget(topic.group);
-            location.hash = 'grammar';
+            navigateRoute('grammar');
           }}
         >
           {translate(topic.group)}
@@ -1138,7 +1167,7 @@ function Practice({
               </button>
             )}
             {topics.some((t) => t.id === topic) && (
-              <a className="btn btn-outline-secondary" href={`#grammar/${topic}`}>
+              <a className="btn btn-outline-secondary" href={routeUrl(`grammar/${topic}`)}>
                 {language === 'pl' ? 'Wróć do lekcji' : 'Повернутися до уроку'}
               </a>
             )}
@@ -1768,18 +1797,37 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
   const [filter, setFilter] = useState('all');
+  const [letter, setLetter] = useState('all');
+  const [page, setPage] = useState(0);
+  const listRef = useRef(null);
   const [mode, setMode] = useState('list');
   const [cards, setCards] = useState([]);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [direction, setDirection] = useState('pl');
-  const words = vocabulary.filter(
+  const filteredWords = vocabulary.filter(
     (w) =>
       (kind === 'all' || w.kind === kind) &&
       (filter === 'all' ||
         (filter === 'saved' ? state.saved.includes(w.id) : !state.known.includes(w.id))) &&
       `${w.form} ${w.base} ${w.uk}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const letters = [...new Set(filteredWords.map((w) => w.base[0].toLocaleUpperCase('pl')))].sort(
+    (a, b) => a.localeCompare(b, 'pl'),
+  );
+  const words = filteredWords
+    .filter((w) => letter === 'all' || w.base[0].toLocaleUpperCase('pl') === letter)
+    .sort((a, b) => a.base.localeCompare(b.base, 'pl'));
+  const pageCount = Math.max(1, Math.ceil(words.length / 20));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleWords = words.slice(currentPage * 20, (currentPage + 1) * 20);
+  useEffect(() => {
+    setPage(0);
+  }, [query, kind, filter, letter]);
+  function changePage(next) {
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  }
   function begin() {
     setCards(shuffle(words));
     setIndex(0);
@@ -1813,7 +1861,7 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
       {mode === 'list' && (
         <Heading
           title={translate('Словник')}
-          subtitle={translate(`${vocabulary.length} слів із текстів · дієслова в інфінітиві`)}
+          subtitle={language === 'pl' ? 'Słowa z materiałów do nauki' : 'Слова з навчальних матеріалів'}
         >
           <button
             className="btn btn-primary"
@@ -1869,65 +1917,120 @@ function Vocabulary({ state, update, practice, onFocusChange }) {
             <button className="btn btn-outline-secondary" disabled={!words.length} onClick={begin}>
               <Shuffle size={17} />
               {language === 'pl'
-                ? 'Fiszki z aktualnie widocznego zestawu'
+                ? 'Fiszki z wybranego zestawu'
                 : 'Картки поточного набору після фільтрації'}
             </button>
           </div>
-          <p className="small text-secondary">
-            {translate('Знайдено: ')}
-            {words.length}
-          </p>
-          {words.length ? (
-            <div className="table-responsive">
-              <table className="table vocabulary-table align-middle">
-                <thead>
-                  <tr>
-                    <th scope="col" aria-label={translate('Збереження')}></th>
-                    <th scope="col">{translate('Початкова форма')}</th>
-                    <th scope="col">{translate('У тексті')}</th>
-                    <th scope="col">{translate('Українською')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {words.map((w) => (
-                    <tr key={w.id}>
-                      <td>
-                        <button
-                          className={`btn icon-btn save-word ${state.saved.includes(w.id) ? 'is-saved' : ''}`}
-                          aria-label={`${state.saved.includes(w.id) ? translate('Прибрати зі збережених') : translate('Зберегти')}: ${w.base}`}
-                          title={translate('Зберегти слово')}
-                          aria-pressed={state.saved.includes(w.id)}
-                          onClick={() =>
-                            update((s) => ({
-                              ...s,
-                              saved: toggle(s.saved, w.id),
-                            }))
-                          }
-                        >
-                          <Star size={18} />
-                        </button>
-                      </td>
-                      <td>
-                        <strong lang="pl">{w.base}</strong>
-                        <span className="word-kind">
-                          {translate(w.kind)}
-                          {state.known.includes(w.id) ? translate(' · вивчено') : ''}
-                        </span>
-                      </td>
-                      <td lang="pl">{w.form}</td>
-                      <td>{w.uk}</td>
+          <nav
+            className="vocabulary-alphabet"
+            aria-label={language === 'pl' ? 'Pierwsza litera' : 'Перша літера'}
+          >
+            {['all', ...letters].map((initial) => (
+              <button
+                key={initial}
+                className={`btn ${letter === initial ? 'btn-primary' : 'btn-outline-secondary'}`}
+                aria-pressed={letter === initial}
+                onClick={() => {
+                  setLetter(initial);
+                  setPage(0);
+                }}
+              >
+                {initial === 'all' ? (language === 'pl' ? 'Wszystkie' : 'Усі') : initial}
+              </button>
+            ))}
+          </nav>
+          <div ref={listRef} className="vocabulary-results">
+            <p className="small text-secondary">
+              {translate('Знайдено: ')}
+              {words.length}
+            </p>
+            {words.length ? (
+              <div className="table-responsive">
+                <table className="table vocabulary-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col" aria-label={translate('Збереження')}></th>
+                      <th scope="col">{translate('Початкова форма')}</th>
+                      <th scope="col">{translate('У тексті')}</th>
+                      <th scope="col">{translate('Українською')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="empty-state">
-              <Search size={28} />
-              <h2>{translate('Слів не знайдено')}</h2>
-              <p className="text-secondary">{translate('Зміни пошук або фільтри.')}</p>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {visibleWords.map((w, wordIndex) => (
+                      <Fragment key={w.id}>
+                        {(wordIndex === 0 ||
+                          visibleWords[wordIndex - 1].base[0].toLocaleUpperCase('pl') !==
+                            w.base[0].toLocaleUpperCase('pl')) && (
+                          <tr className="vocabulary-letter">
+                            <th colSpan="4" scope="colgroup">
+                              {w.base[0].toLocaleUpperCase('pl')}
+                            </th>
+                          </tr>
+                        )}
+                        <tr key={w.id}>
+                          <td>
+                            <button
+                              className={`btn icon-btn save-word ${state.saved.includes(w.id) ? 'is-saved' : ''}`}
+                              aria-label={`${state.saved.includes(w.id) ? translate('Прибрати зі збережених') : translate('Зберегти')}: ${w.base}`}
+                              title={translate('Зберегти слово')}
+                              aria-pressed={state.saved.includes(w.id)}
+                              onClick={() =>
+                                update((s) => ({
+                                  ...s,
+                                  saved: toggle(s.saved, w.id),
+                                }))
+                              }
+                            >
+                              <Star size={18} />
+                            </button>
+                          </td>
+                          <td>
+                            <strong lang="pl">{w.base}</strong>
+                            <span className="word-kind">
+                              {translate(w.kind)}
+                              {state.known.includes(w.id) ? translate(' · вивчено') : ''}
+                            </span>
+                          </td>
+                          <td lang="pl">{w.form}</td>
+                          <td>{w.uk}</td>
+                        </tr>
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty-state">
+                <Search size={28} />
+                <h2>{translate('Слів не знайдено')}</h2>
+                <p className="text-secondary">{translate('Зміни пошук або фільтри.')}</p>
+              </div>
+            )}
+            {pageCount > 1 && (
+              <nav
+                className="vocabulary-pagination"
+                aria-label={language === 'pl' ? 'Strony słownika' : 'Сторінки словника'}
+              >
+                <button
+                  className="btn btn-outline-secondary"
+                  disabled={currentPage === 0}
+                  onClick={() => changePage(currentPage - 1)}
+                >
+                  {language === 'pl' ? 'Poprzednia' : 'Попередня'}
+                </button>
+                <span aria-live="polite">
+                  {currentPage + 1} / {pageCount}
+                </span>
+                <button
+                  className="btn btn-outline-secondary"
+                  disabled={currentPage === pageCount - 1}
+                  onClick={() => changePage(currentPage + 1)}
+                >
+                  {language === 'pl' ? 'Następna' : 'Наступна'}
+                </button>
+              </nav>
+            )}
+          </div>
         </>
       ) : (
         <>
@@ -2187,20 +2290,8 @@ function App() {
   }, []);
   const [state, update] = useState(initial.state);
   const [warning, setWarning] = useState(initial.warning);
-  const routeFromHash = () =>
-    routes.some(([id]) => id === location.hash.slice(1).split('/')[0])
-      ? location.hash.slice(1).split('/')[0]
-      : null;
-  const [view, setView] = useState(() => {
-    const directRoute = routeFromHash();
-    try {
-      const returning =
-        localStorage.getItem('polski-praktyka:visited') || localStorage.getItem(STORAGE_KEY);
-      return directRoute || (returning ? initial.state.lastView : 'about');
-    } catch {
-      return directRoute || initial.state.lastView;
-    }
-  });
+  const routeFromLocation = () => currentRoute().split('/')[0];
+  const [view, setView] = useState(routeFromLocation);
   useEffect(() => {
     try {
       localStorage.setItem('polski-praktyka:visited', '1');
@@ -2208,7 +2299,23 @@ function App() {
       // Navigation still works when browser storage is unavailable.
     }
   }, []);
-  const [routePath, setRoutePath] = useState(() => location.hash.slice(1));
+  const [routePath, setRoutePath] = useState(() => currentRoute());
+  useEffect(() => {
+    const meta = pageMetadata(routePath);
+    document.title = meta.title;
+    const canonical = `https://siril-o.github.io/learn-polish-min/${routePath === 'about' ? '' : routeUrl(routePath).replace(import.meta.env.BASE_URL, '')}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+    let robots = document.querySelector('meta[name="robots"]');
+    if (!meta.indexable && !robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    if (meta.indexable) robots?.remove();
+    else robots?.setAttribute('content', 'noindex,follow');
+  }, [routePath, language]);
+
   const [selectedTrack, setSelectedTrack] = useState(() => {
     try {
       return localStorage.getItem('polski-praktyka:track') === 'karta' ? 'karta' : 'language';
@@ -2249,28 +2356,32 @@ function App() {
   }, [state]);
   useEffect(() => {
     const handle = () => {
-      const next = routeFromHash();
+      const next = routeFromLocation();
       if (next) {
-        setRoutePath(location.hash.slice(1));
+        setRoutePath(currentRoute());
         setView(next);
         update((current) => ({
           ...current,
-          lastView: next,
+          lastView: next === 'not-found' ? current.lastView : next,
           topic:
-            next === 'grammar' && topics.some((t) => t.id === location.hash.split('/')[1])
-              ? location.hash.split('/')[1]
+            next === 'grammar' && topics.some((t) => t.id === currentRoute().split('/')[1])
+              ? currentRoute().split('/')[1]
               : current.topic,
         }));
       }
     };
-    window.addEventListener('hashchange', handle);
-    return () => window.removeEventListener('hashchange', handle);
+    window.addEventListener('popstate', handle);
+    window.addEventListener('app:navigate', handle);
+    return () => {
+      window.removeEventListener('popstate', handle);
+      window.removeEventListener('app:navigate', handle);
+    };
   }, []);
   function navigate(next) {
     setRoutePath(next);
     setNavigationOpen(false);
     setView(next.split('/')[0]);
-    location.hash = next;
+    navigateRoute(next);
     update((s) => ({
       ...s,
       lastView: next.split('/')[0],
@@ -2286,6 +2397,18 @@ function App() {
     setPracticeKey((n) => n + 1);
     navigate(['history', 'culture'].includes(topic) ? 'karta-practice' : 'practice');
   }
+  const materialTitles = {
+    history: ['Historia', 'Історія'],
+    culture: ['Kultura i tradycje', 'Культура і традиції'],
+    interview: ['Przygotowanie do rozmowy', 'Підготовка до співбесіди'],
+    personal: ['O mnie i mojej rodzinie', 'Про мене та мою родину'],
+    symbols: ['Symbole i geografia Polski', 'Символи та географія Польщі'],
+    traditions: ['Tradycje i święta', 'Традиції та свята'],
+    chronology: ['Główna chronologia', 'Основна хронологія'],
+    people: ['Znani Polacy i kultura', 'Відомі поляки та культура'],
+  };
+  const materialParts = routePath.split('/').slice(1);
+  const materialLabel = (part) => materialTitles[part]?.[language === 'pl' ? 0 : 1];
   const navigationGroups = [
     {
       id: 'language',
@@ -2314,7 +2437,7 @@ function App() {
       <header className="app-header">
         <a
           className="brand"
-          href="#about"
+          href={routeUrl('about')}
           onClick={(event) => {
             event.preventDefault();
             navigate('about');
@@ -2336,18 +2459,33 @@ function App() {
         </select>
       </header>
       {view === 'about' && (
-        <div className="landing-open">
+        <nav
+          className="landing-quick-nav"
+          aria-label={language === 'pl' ? 'Ścieżki nauki' : 'Напрями навчання'}
+        >
           <a
-            href="#plan"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('plan');
+            href={routeUrl('plan')}
+            onClick={(event) => {
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                event.preventDefault();
+                navigate('plan');
+              }
             }}
           >
-            {language === 'pl' ? 'Otwórz aplikację' : 'Відкрити застосунок'}{' '}
-            <ArrowRight size={16} />
+            {language === 'pl' ? 'Język polski' : 'Польська мова'} <ArrowRight size={15} />
           </a>
-        </div>
+          <a
+            href={routeUrl('karta-plan')}
+            onClick={(event) => {
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                event.preventDefault();
+                navigate('karta-plan');
+              }
+            }}
+          >
+            Karta Polaka <ArrowRight size={15} />
+          </a>
+        </nav>
       )}
       <div
         className={
@@ -2386,7 +2524,7 @@ function App() {
                   {links.map(([route, label]) => (
                     <a
                       key={route}
-                      href={`#${route}`}
+                      href={routeUrl(`${route}`)}
                       className={view === route ? 'active' : ''}
                       aria-current={view === route ? 'page' : undefined}
                       onClick={(event) => {
@@ -2408,7 +2546,7 @@ function App() {
               .map(([id, label, Icon]) => (
                 <a
                   key={id}
-                  href={`#${id}`}
+                  href={routeUrl(`${id}`)}
                   className={view === id ? 'active' : ''}
                   aria-current={view === id ? 'page' : undefined}
                   onClick={(event) => {
@@ -2420,43 +2558,69 @@ function App() {
                   <span>{translate(label)}</span>
                 </a>
               ))}
-            <div className="nav-footer">
-              <span className="status-dot" />
-              {translate(' Збереження на пристрої')}
-            </div>
           </nav>
         )}
         <main id="main-content" tabIndex={-1}>
           <AnalyticsConsent view={view} />
           {view === 'about' && <About navigate={navigate} />}
+          {view === 'not-found' && (
+            <section>
+              <h1>{language === 'pl' ? 'Nie znaleziono strony' : 'Сторінку не знайдено'}</h1>
+              <a href={routeUrl('about')}>
+                {language === 'pl' ? 'Strona główna' : 'Головна сторінка'}
+              </a>
+            </section>
+          )}
           {warning && view !== 'settings' && (
             <div className="alert alert-warning small" role="status">
               {translate(warning)}
             </div>
           )}
-          {view !== 'grammar' && !sessionFocus && view !== 'about' && (
+          {view !== 'grammar' && view !== 'about' && (
             <nav
               className="grammar-breadcrumbs"
-              aria-label={state.language === 'uk' ? 'Навігаційний шлях' : 'Ścieżka nawigacji'}
+              aria-label={language === 'uk' ? 'Навігаційний шлях' : 'Ścieżka nawigacji'}
             >
-              <a href={activeTrack === 'karta' ? '#karta-plan' : '#plan'}>
-                {activeTrack === 'karta'
-                  ? 'Karta Polaka'
-                  : language === 'pl'
-                    ? 'Język polski'
-                    : 'Польська мова'}
-              </a>
+              {view === 'settings' ? (
+                <a href={routeUrl('about')}>Polski Praktyka</a>
+              ) : (
+                <a href={routeUrl(activeTrack === 'karta' ? 'karta-plan' : 'plan')}>
+                  {activeTrack === 'karta'
+                    ? 'Karta Polaka'
+                    : language === 'pl'
+                      ? 'Język polski'
+                      : 'Польська мова'}
+                </a>
+              )}
               <span aria-hidden="true">›</span>
-              <span aria-current="page">
-                {translate(routes.find(([id]) => id === view)?.[1] || '')}
-              </span>
+              {view === 'karta' && materialLabel(materialParts[0]) ? (
+                <>
+                  <a href={routeUrl('karta')}>{translate('Матеріали')}</a>
+                  {materialParts
+                    .filter((part) => materialLabel(part))
+                    .map((part, index, parts) => (
+                      <React.Fragment key={part}>
+                        <span aria-hidden="true">›</span>
+                        {index === parts.length - 1 ? (
+                          <span aria-current="page">{materialLabel(part)}</span>
+                        ) : (
+                          <a href={routeUrl(`karta/${part}`)}>{materialLabel(part)}</a>
+                        )}
+                      </React.Fragment>
+                    ))}
+                </>
+              ) : (
+                <span aria-current="page">
+                  {translate(routes.find(([id]) => id === view)?.[1] || '')}
+                </span>
+              )}
             </nav>
           )}
           {view === 'grammar' && (
             <Grammar
               selected={
-                topics.some((t) => t.id === location.hash.split('/')[1])
-                  ? location.hash.split('/')[1]
+                topics.some((t) => t.id === currentRoute().split('/')[1])
+                  ? currentRoute().split('/')[1]
                   : state.topic
               }
               select={(topic) =>
@@ -2509,10 +2673,10 @@ function App() {
             />
           )}{' '}
           {view === 'settings' && <SettingsPage state={state} update={update} warning={warning} />}
-          {!sessionFocus && (
+          {!sessionFocus && view !== 'about' && (
             <footer className="content-footer">
               <a
-                href="#about"
+                href={routeUrl('about')}
                 onClick={(event) => {
                   event.preventDefault();
                   navigate('about');
