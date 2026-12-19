@@ -2267,3 +2267,137 @@ button.grammar-term-link {
   text-decoration: underline;
   margin-left: 12px;
 }
+
+.map-start-marker {
+  margin: 20px 0 -12px;
+  color: #176b57;
+  font-weight: 700;
+}
+.map-start-marker span {
+  margin-right: 8px;
+}
+.map-finish-marker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.map-finish-marker strong {
+  font-size: 1.6rem;
+}
+
+/* Small flag labels hang beneath the route's compact numbered stops. */
+.serpentine-caption {
+  position: relative;
+  width: 100%;
+  max-width: 190px;
+  margin-top: 20px;
+  padding: 14px 22px 14px 12px;
+  text-align: left;
+  border-left: 3px solid #6d9d86;
+  isolation: isolate;
+}
+.serpentine-caption::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #e9f3ed;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
+}
+.serpentine-caption::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 20px;
+  background: #a4c4b2;
+  top: -20px;
+  left: calc(50% - 1px);
+}
+.serpentine-caption h3 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.serpentine-caption h3 button {
+  width: 100%;
+  text-align: left;
+}
+.serpentine-caption:has(button:hover)::before {
+  background: #d9eade;
+}
+.serpentine-stop.is-unavailable .serpentine-caption::before {
+  background: #f0f2f0;
+}
+.serpentine-caption small {
+  margin-top: 6px;
+}
+.map-start-marker {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px 10px 14px;
+  background: #e9f3ed;
+  border-left: 3px solid #176b57;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+}
+.map-finish-marker {
+  display: inline-flex;
+  padding: 12px 30px 12px 14px;
+  background: #176b57;
+  color: #fff;
+  border-left: 3px solid #0e493b;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
+}
+@media (max-width: 600px) {
+  .serpentine-caption {
+    padding: 12px 18px 12px 8px;
+  }
+  .serpentine-caption h3 {
+    font-size: 0.8rem;
+  }
+}
+
+/* Topic flags sit above their numbered route markers. */
+.serpentine-stop {
+  position: relative;
+  padding-top: 160px;
+}
+.serpentine-caption {
+  position: absolute;
+  bottom: 100px;
+  width: calc(100% - 24px);
+  margin-top: 0;
+}
+.serpentine-caption::after {
+  top: auto;
+  bottom: -20px;
+}
+@media (max-width: 600px) {
+  .serpentine-caption {
+    width: calc(100% - 12px);
+  }
+}
+
+/* The pole aligns with the node; the pennant extends to its right. */
+.serpentine-stop > .serpentine-pin {
+  position: absolute;
+  top: 160px;
+  left: calc(16% - 28px);
+  z-index: 2;
+}
+.serpentine-stop > .serpentine-caption {
+  left: 16%;
+  width: 80%;
+  max-width: 190px;
+}
+.serpentine-caption::after {
+  left: -3px;
+  width: 3px;
+  height: 48px;
+  bottom: -48px;
+  background: #6d9d86;
+}
+
+.serpentine-map {
+  margin: 20px 0;
+}

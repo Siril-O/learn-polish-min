@@ -30,7 +30,11 @@ export default function LearningPlan({ openTopic }) {
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
-  const items = learningPlan[level];
+  const items = [
+    { id: 'route-start', endpoint: true, title: { pl: 'Start', uk: 'Старт' } },
+    ...learningPlan[level],
+    { id: 'route-finish', endpoint: true, title: { pl: `${level} · Meta`, uk: `${level} · Фініш` } },
+  ];
   const rows = Math.ceil(items.length / columns);
   const position = (index) => {
     const row = Math.floor(index / columns);
@@ -40,8 +44,8 @@ export default function LearningPlan({ openTopic }) {
   let path = '';
   items.forEach((item, index) => {
     const { row, column } = position(index);
-    const x = ((column + 0.5) * 1000) / columns;
-    const y = row * 240 + 38;
+    const x = ((column + 0.16) * 1000) / columns;
+    const y = row * 240 + 188;
     if (!index) path = `M ${x} ${y}`;
     else if (index % columns) path += ` L ${x} ${y}`;
     else {
@@ -112,19 +116,21 @@ export default function LearningPlan({ openTopic }) {
             return (
               <li
                 key={item.id}
-                className={`serpentine-stop ${!item.topic ? 'is-unavailable' : ''}`}
+                className={`serpentine-stop ${!item.topic && !item.endpoint ? 'is-unavailable' : ''}`}
                 style={{ gridRow: row + 1, gridColumn: column + 1 }}
               >
                 {item.topic ? (
                   <button
                     className="serpentine-pin"
                     onClick={() => openTopic(item.topic)}
-                    aria-label={`${index + 1}. ${item.title[language]}`}
+                    aria-label={`${index}. ${item.title[language]}`}
                   >
-                    {index + 1}
+                    {index}
                   </button>
                 ) : (
-                  <span className="serpentine-pin">{index + 1}</span>
+                  <span className="serpentine-pin">
+                    {item.endpoint ? <Flag size={22} aria-hidden="true" /> : index}
+                  </span>
                 )}
                 <div className="serpentine-caption">
                   <h3>
@@ -134,7 +140,7 @@ export default function LearningPlan({ openTopic }) {
                       item.title[language]
                     )}
                   </h3>
-                  {!item.topic && <small>{pl ? 'Jeszcze niedostępne' : 'Ще недоступно'}</small>}
+                  {!item.topic && !item.endpoint && <small>{pl ? 'Jeszcze niedostępne' : 'Ще недоступно'}</small>}
                 </div>
               </li>
             );
@@ -142,7 +148,6 @@ export default function LearningPlan({ openTopic }) {
         </ol>
       </div>
       <div className="roadmap-end">
-        <Flag size={20} aria-hidden="true" />
         <p>
           {pl
             ? 'Koniec tego etapu — możesz wrócić do dowolnej lekcji.'
