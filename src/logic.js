@@ -43,7 +43,17 @@ export function validateBackup(data, bundle) {
     typeof data.topic !== 'string' ||
     !data.topic.length ||
     data.topic.length > 160 ||
-    !['plan', 'grammar', 'practice', 'karta', 'vocabulary', 'settings', 'about'].includes(data.lastView)
+    ![
+      'plan',
+      'grammar',
+      'practice',
+      'karta',
+      'karta-plan',
+      'karta-practice',
+      'vocabulary',
+      'settings',
+      'about',
+    ].includes(data.lastView)
   )
     throw new Error('Invalid settings');
   const result = {

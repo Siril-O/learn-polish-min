@@ -67,7 +67,9 @@ const routes = [
   ['plan', 'План навчання', Map],
   ['grammar', 'Граматика', BookOpen],
   ['practice', 'Практика', ListChecks],
-  ['karta', 'Карта поляка', GraduationCap],
+  ['karta', 'Матеріали', BookOpen],
+  ['karta-plan', 'План підготовки', Map],
+  ['karta-practice', 'Практика', ListChecks],
   ['vocabulary', 'Словник', Star],
   ['settings', 'Налаштування', Settings],
   ['about', 'Про застосунок', Info],
@@ -564,6 +566,7 @@ const historyGroups = [
 ];
 
 function Practice({
+  track = 'language',
   initialTopic,
   initialVerbId,
   initialHistoryGroup,
@@ -608,6 +611,7 @@ function Practice({
   const [session, setSession] = useState(null);
   const [rule, setRule] = useState(null);
   const source = allExercises.filter((q) => {
+    if ((track === 'karta') !== ['history', 'culture'].includes(q.topic)) return false;
     if (
       topic === 'history' &&
       !matchesHistoryPractice(q, history, historyTestType, historyFrom, historyTo)
@@ -730,40 +734,44 @@ function Practice({
               ['karta', 'Karta Polaka', 'Карта поляка', 'history'],
               ['words', 'Słownictwo', 'Словник', 'vocabulary'],
               ['review', 'Moje błędy', 'Мої помилки', 'mistakes'],
-            ].map(([id, pl, uk, target]) => (
-              <button
-                key={id}
-                id={`practice-tab-${id}`}
-                role="tab"
-                aria-selected={practiceCategory === id}
-                aria-controls="practice-panel"
-                tabIndex={practiceCategory === id ? 0 : -1}
-                onClick={() => switchCategory(id, target)}
-                onKeyDown={(event) => {
-                  const buttons = [
-                    ...event.currentTarget.parentElement.querySelectorAll('[role="tab"]'),
-                  ];
-                  const index = buttons.indexOf(event.currentTarget);
-                  const next =
-                    event.key === 'ArrowRight'
-                      ? (index + 1) % buttons.length
-                      : event.key === 'ArrowLeft'
-                        ? (index + buttons.length - 1) % buttons.length
-                        : event.key === 'Home'
-                          ? 0
-                          : event.key === 'End'
-                            ? buttons.length - 1
-                            : null;
-                  if (next !== null) {
-                    event.preventDefault();
-                    buttons[next].focus();
-                    buttons[next].click();
-                  }
-                }}
-              >
-                {language === 'pl' ? pl : uk}
-              </button>
-            ))}
+            ]
+              .filter(([id]) =>
+                track === 'karta' ? ['karta', 'review'].includes(id) : id !== 'karta',
+              )
+              .map(([id, pl, uk, target]) => (
+                <button
+                  key={id}
+                  id={`practice-tab-${id}`}
+                  role="tab"
+                  aria-selected={practiceCategory === id}
+                  aria-controls="practice-panel"
+                  tabIndex={practiceCategory === id ? 0 : -1}
+                  onClick={() => switchCategory(id, target)}
+                  onKeyDown={(event) => {
+                    const buttons = [
+                      ...event.currentTarget.parentElement.querySelectorAll('[role="tab"]'),
+                    ];
+                    const index = buttons.indexOf(event.currentTarget);
+                    const next =
+                      event.key === 'ArrowRight'
+                        ? (index + 1) % buttons.length
+                        : event.key === 'ArrowLeft'
+                          ? (index + buttons.length - 1) % buttons.length
+                          : event.key === 'Home'
+                            ? 0
+                            : event.key === 'End'
+                              ? buttons.length - 1
+                              : null;
+                    if (next !== null) {
+                      event.preventDefault();
+                      buttons[next].focus();
+                      buttons[next].click();
+                    }
+                  }}
+                >
+                  {language === 'pl' ? pl : uk}
+                </button>
+              ))}
           </div>
           <section
             id="practice-panel"
@@ -787,9 +795,7 @@ function Practice({
                 >
                   {practiceCategory === 'review' && (
                     <option value="mistakes">
-                      {language === 'pl'
-                        ? 'Błędy ze wszystkich działów'
-                        : 'Помилки з усіх розділів'}
+                      {language === 'pl' ? 'Błędy z tej ścieżki' : 'Помилки з цього напряму'}
                     </option>
                   )}
                   {practiceCategory === 'grammar' && (
@@ -993,8 +999,8 @@ function Practice({
               {activeCount} {language === 'pl' ? 'zadań' : 'завдань'} ·{' '}
               {topic === 'mistakes'
                 ? language === 'pl'
-                  ? 'Błędy ze wszystkich działów'
-                  : 'Помилки з усіх розділів'
+                  ? 'Błędy z tej ścieżki'
+                  : 'Помилки з цього напряму'
                 : formatLabel(activeLevel)}
               {topic === 'history' && (
                 <>
@@ -1469,7 +1475,7 @@ function HistoryPagination({ page, count, total, onChange }) {
         <ChevronLeft size={18} />
       </button>
       <span className="small text-secondary">
-        {page + 1} / {count} · {total} {translate('записів')}
+        {page + 1} / {count} · {translate('Події')}: {total}
       </span>
       <button
         type="button"
@@ -1485,13 +1491,27 @@ function HistoryPagination({ page, count, total, onChange }) {
   );
 }
 
-function Karta({ practice }) {
+function Karta({ practice, routePath, navigate }) {
   const language = useLanguage();
   const historyEntries = history.map((entry) => localizeHistory(entry, language, content));
   const interviewEntries = interview.map((entry) => localizeInterview(entry, language, content));
-  const [tab, setTab] = useState('history');
+  const parts = routePath.split('/');
+  const [tab, setTab] = useState(
+    ['history', 'interview', 'culture'].includes(parts[1]) ? parts[1] : 'history',
+  );
+  const section = parts[2] || '';
+  const chapterTitles = {
+    personal: ['O mnie i mojej rodzinie', 'Про мене та мою родину'],
+    symbols: ['Symbole i geografia Polski', 'Символи та географія Польщі'],
+    traditions: ['Tradycje i święta', 'Традиції та свята'],
+    chronology: ['Historia Polski', 'Історія Польщі'],
+    people: ['Znani Polacy i kultura', 'Відомі поляки та культура'],
+  };
+  const chapterTitle = chapterTitles[section]?.[language === 'pl' ? 0 : 1];
   const [search, setSearch] = useState('');
-  const [historyGroup, setHistoryGroup] = useState('all');
+  const [historyGroup, setHistoryGroup] = useState(
+    historyGroups.some(([id]) => id === section) ? section : 'all',
+  );
   const [historyPage, setHistoryPage] = useState(0);
   const historyList = useRef(null);
   const scrollAfterPagination = useRef(false);
@@ -1520,7 +1540,14 @@ function Karta({ practice }) {
   return (
     <>
       <Heading
-        title={translate('Карта поляка')}
+        title={
+          chapterTitle ||
+          (parts[1] === 'interview'
+            ? language === 'pl'
+              ? 'Przygotowanie do rozmowy'
+              : 'Підготовка до співбесіди'
+            : translate('Матеріали'))
+        }
         subtitle={translate('Історія, традиції та підготовка до розмови польською.')}
       />
       <div className="section-tabs" role="group" aria-label={translate('Матеріали Карти поляка')}>
@@ -1534,8 +1561,7 @@ function Karta({ practice }) {
             className={`btn ${tab === id ? 'btn-primary' : 'btn-outline-secondary'}`}
             key={id}
             onClick={() => {
-              setTab(id);
-              setSearch('');
+              navigate(`karta/${id}`);
             }}
           >
             {translate(title)}
@@ -1544,19 +1570,24 @@ function Karta({ practice }) {
       </div>
       {tab === 'history' && (
         <>
-          <div className="toolbar">
-            <label className="search-field">
-              <Search size={17} />
-              <input
-                className="form-control"
-                placeholder={translate('Дата або подія…')}
-                aria-label={translate('Знайти історичну подію')}
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setHistoryPage(0);
-                }}
-              />
+          <div className="history-toolbar">
+            <label className="history-search">
+              <span className="form-label small">
+                {language === 'pl' ? 'Szukaj wydarzenia' : 'Знайти подію'}
+              </span>
+              <span className="search-field">
+                <Search size={17} />
+                <input
+                  className="form-control"
+                  placeholder={translate('Дата або подія…')}
+                  aria-label={translate('Знайти історичну подію')}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setHistoryPage(0);
+                  }}
+                />
+              </span>
             </label>
             <label>
               <span className="form-label small">{translate('Набір дат')}</span>
@@ -1580,7 +1611,7 @@ function Karta({ practice }) {
               className="btn btn-primary"
               onClick={() => practice('history', '', historyGroup)}
             >
-              {language === 'pl' ? 'Ćwicz tę kategorię dat' : 'Практикувати цю категорію дат'}
+              {language === 'pl' ? 'Ćwicz daty' : 'Практикувати дати'}
               <ArrowRight size={17} />
             </button>
           </div>
@@ -1590,7 +1621,7 @@ function Karta({ practice }) {
             total={matchingHistory.length}
             onChange={changeHistoryPage}
           />
-          <div className="history-list" ref={historyList}>
+          <div className="history-list history-timeline" ref={historyList}>
             {visibleHistory.map((h) => (
               <details className="history-item" key={h.id} name="history-event">
                 <summary className="history-event-summary">
@@ -1601,7 +1632,7 @@ function Karta({ practice }) {
                   <h2 lang="pl">{h.title}</h2>
                 </summary>
                 <div className="history-event-detail">
-                  <h3 className="h6 text-secondary">{translate('Оригінал наданого тексту')}</h3>
+                  <h3 className="h6 text-secondary">{translate('Опис події')}</h3>
                   <p className="history-polish" lang="pl">
                     {h.original || h.pl}
                   </p>
@@ -1630,12 +1661,6 @@ function Karta({ practice }) {
                     </details>
                   )}
                   <HistoryBackground entryId={h.id} />
-                  {!h.sourceDocument && (
-                    <a className="source-link" href={h.source} target="_blank" rel="noreferrer">
-                      {translate('Джерело ')}
-                      <ExternalLink size={13} />
-                    </a>
-                  )}
                 </div>
               </details>
             ))}
@@ -1662,33 +1687,35 @@ function Karta({ practice }) {
             </p>
           </div>
           <div className="interview-list">
-            {interviewEntries.map((q, i) => (
-              <article key={q.id}>
-                <div className="small text-secondary mb-2">
-                  {String(i + 1).padStart(2, '0')} · {translate(q.category)}
-                </div>
-                <h2 lang="pl">{q.q}</h2>
-                {language === 'uk' ? (
-                  <p className="text-secondary" lang="uk">
-                    {q.uk}
-                  </p>
-                ) : (
-                  <details>
-                    <summary>{translate('Український переклад')}</summary>
+            {interviewEntries
+              .filter((q) => section !== 'personal' || q.category === 'Про себе')
+              .map((q, i) => (
+                <article key={q.id}>
+                  <div className="small text-secondary mb-2">
+                    {String(i + 1).padStart(2, '0')} · {translate(q.category)}
+                  </div>
+                  <h2 lang="pl">{q.q}</h2>
+                  {language === 'uk' ? (
                     <p className="text-secondary" lang="uk">
                       {q.uk}
                     </p>
+                  ) : (
+                    <details>
+                      <summary>{translate('Український переклад')}</summary>
+                      <p className="text-secondary" lang="uk">
+                        {q.uk}
+                      </p>
+                    </details>
+                  )}
+                  <details>
+                    <summary>{translate('Приклад відповіді')}</summary>
+                    <p className="model-answer" lang="pl">
+                      {q.answer}
+                    </p>
+                    <p className="small text-secondary mb-0">{q.tip}</p>
                   </details>
-                )}
-                <details>
-                  <summary>{translate('Приклад відповіді')}</summary>
-                  <p className="model-answer" lang="pl">
-                    {q.answer}
-                  </p>
-                  <p className="small text-secondary mb-0">{q.tip}</p>
-                </details>
-              </article>
-            ))}
+                </article>
+              ))}
           </div>
           <a
             className="source-link mt-3"
@@ -1714,7 +1741,14 @@ function Karta({ practice }) {
           </div>
           <div className="culture-list">
             {interviewEntries
-              .filter((q) => ['Традиції', 'Символи', 'Свята', 'Країна'].includes(q.category))
+              .filter((q) =>
+                (section === 'symbols'
+                  ? ['Символи', 'Країна']
+                  : section === 'traditions'
+                    ? ['Традиції', 'Свята']
+                    : ['Традиції', 'Символи', 'Свята', 'Країна']
+                ).includes(q.category),
+              )
               .map((q) => (
                 <article key={q.id}>
                   <span className="badge text-bg-light mb-2">{translate(q.category)}</span>
@@ -2174,6 +2208,27 @@ function App() {
       // Navigation still works when browser storage is unavailable.
     }
   }, []);
+  const [routePath, setRoutePath] = useState(() => location.hash.slice(1));
+  const [selectedTrack, setSelectedTrack] = useState(() => {
+    try {
+      return localStorage.getItem('polski-praktyka:track') === 'karta' ? 'karta' : 'language';
+    } catch {
+      return 'language';
+    }
+  });
+  const activeTrack = view.startsWith('karta')
+    ? 'karta'
+    : ['plan', 'grammar', 'practice', 'vocabulary'].includes(view)
+      ? 'language'
+      : selectedTrack;
+  useEffect(() => {
+    setSelectedTrack(activeTrack);
+    try {
+      localStorage.setItem('polski-praktyka:track', activeTrack);
+    } catch {
+      /* Navigation works without storage. */
+    }
+  }, [activeTrack]);
   const [practiceTopic, setPracticeTopic] = useState('all');
   const [practiceVerbId, setPracticeVerbId] = useState('');
   const [practiceHistoryGroup, setPracticeHistoryGroup] = useState('all');
@@ -2196,6 +2251,7 @@ function App() {
     const handle = () => {
       const next = routeFromHash();
       if (next) {
+        setRoutePath(location.hash.slice(1));
         setView(next);
         update((current) => ({
           ...current,
@@ -2211,6 +2267,8 @@ function App() {
     return () => window.removeEventListener('hashchange', handle);
   }, []);
   function navigate(next) {
+    setRoutePath(next);
+    setNavigationOpen(false);
     setView(next.split('/')[0]);
     location.hash = next;
     update((s) => ({
@@ -2226,8 +2284,28 @@ function App() {
     setPracticeVerbId(verbId);
     setPracticeTopic(topic);
     setPracticeKey((n) => n + 1);
-    navigate('practice');
+    navigate(['history', 'culture'].includes(topic) ? 'karta-practice' : 'practice');
   }
+  const navigationGroups = [
+    {
+      id: 'language',
+      title: language === 'pl' ? 'Język polski' : 'Польська мова',
+      icon: BookOpen,
+      links: routes
+        .filter(([id]) => ['plan', 'grammar', 'practice', 'vocabulary'].includes(id))
+        .map(([id, label, icon]) => [id, translate(label), icon]),
+    },
+    {
+      id: 'karta',
+      title: 'Karta Polaka',
+      icon: GraduationCap,
+      links: [
+        ['karta-plan', language === 'pl' ? 'Plan przygotowania' : 'План підготовки', Map],
+        ['karta', language === 'pl' ? 'Materiały' : 'Матеріали', BookOpen],
+        ['karta-practice', translate('Практика'), ListChecks],
+      ],
+    },
+  ];
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -2297,32 +2375,51 @@ function App() {
             className={`main-nav ${navigationOpen ? 'is-open' : ''}`}
             aria-label={translate('Основна навігація')}
           >
-            <span className="nav-group-label">{language === 'pl' ? 'Nauka' : 'Навчання'}</span>
-            {routes.map(([id, label, Icon]) => (
-              <React.Fragment key={id}>
-                {id === 'settings' && (
-                  <span className="nav-group-label utility-label">
-                    {language === 'pl' ? 'Pozostałe' : 'Інше'}
-                  </span>
-                )}
+            {navigationGroups.map(({ id, title, icon: Icon, links }) => (
+              <details className="nav-track" key={id} open>
+                <summary>
+                  <Icon size={19} />
+                  <span>{title}</span>
+                  <ChevronRight size={15} className="nav-track-chevron" />
+                </summary>
+                <div className="nav-track-links">
+                  {links.map(([route, label]) => (
+                    <a
+                      key={route}
+                      href={`#${route}`}
+                      className={view === route ? 'active' : ''}
+                      aria-current={view === route ? 'page' : undefined}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigate(route);
+                      }}
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </details>
+            ))}
+            <span className="nav-group-label utility-label">
+              {language === 'pl' ? 'Pozostałe' : 'Інше'}
+            </span>
+            {routes
+              .filter(([id]) => ['settings', 'about'].includes(id))
+              .map(([id, label, Icon]) => (
                 <a
                   key={id}
                   href={`#${id}`}
                   className={view === id ? 'active' : ''}
                   aria-current={view === id ? 'page' : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
+                  onClick={(event) => {
+                    event.preventDefault();
                     navigate(id);
                   }}
                 >
                   <Icon size={19} />
                   <span>{translate(label)}</span>
-                  {id === 'practice' && state.mistakes.length > 0 && (
-                    <span className="nav-count">{state.mistakes.length}</span>
-                  )}
                 </a>
-              </React.Fragment>
-            ))}
+              ))}
             <div className="nav-footer">
               <span className="status-dot" />
               {translate(' Збереження на пристрої')}
@@ -2342,7 +2439,13 @@ function App() {
               className="grammar-breadcrumbs"
               aria-label={state.language === 'uk' ? 'Навігаційний шлях' : 'Ścieżka nawigacji'}
             >
-              <a href="#about">Polski Praktyka</a>
+              <a href={activeTrack === 'karta' ? '#karta-plan' : '#plan'}>
+                {activeTrack === 'karta'
+                  ? 'Karta Polaka'
+                  : language === 'pl'
+                    ? 'Język polski'
+                    : 'Польська мова'}
+              </a>
               <span aria-hidden="true">›</span>
               <span aria-current="page">
                 {translate(routes.find(([id]) => id === view)?.[1] || '')}
@@ -2373,10 +2476,20 @@ function App() {
               }}
             />
           )}
-          {view === 'practice' && (
+          {view === 'karta-plan' && <LearningPlan preparation openTopic={navigate} />}
+          {['practice', 'karta-practice'].includes(view) && (
             <Practice
-              key={practiceKey}
-              initialTopic={practiceTopic}
+              key={`${view}-${practiceKey}`}
+              track={activeTrack}
+              initialTopic={
+                view === 'karta-practice'
+                  ? ['history', 'culture'].includes(practiceTopic)
+                    ? practiceTopic
+                    : 'history'
+                  : ['history', 'culture'].includes(practiceTopic)
+                    ? 'all'
+                    : practiceTopic
+              }
               initialVerbId={practiceVerbId}
               initialHistoryGroup={practiceHistoryGroup}
               onFocusChange={setSessionFocus}
@@ -2384,7 +2497,9 @@ function App() {
               update={update}
             />
           )}{' '}
-          {view === 'karta' && <Karta practice={practice} />}{' '}
+          {view === 'karta' && (
+            <Karta key={routePath} routePath={routePath} navigate={navigate} practice={practice} />
+          )}{' '}
           {view === 'vocabulary' && (
             <Vocabulary
               state={state}

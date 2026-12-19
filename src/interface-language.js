@@ -30,6 +30,8 @@ export function useLanguage() {
 }
 
 const polish = {
+  Матеріали: 'Materiały',
+  'План підготовки': 'Plan przygotowania',
   'План навчання': 'Plan nauki',
   'Про застосунок': 'O aplikacji',
   'Безособові конструкції': 'Konstrukcje bezosobowe',
@@ -62,6 +64,7 @@ const polish = {
   'Попередня сторінка': 'Poprzednia strona',
   'Наступна сторінка': 'Następna strona',
   записів: 'wpisów',
+  Події: 'Wydarzenia',
   'Переклад оригіналу українською': 'Tłumaczenie oryginału na ukraiński',
   'Усі дієслова': 'Wszystkie czasowniki',
   'Питання та вживання': 'Pytania i użycie',
@@ -177,7 +180,7 @@ const polish = {
   'Знайти історичну подію': 'Znajdź wydarzenie',
   'Тест на дати й події': 'Test dat i wydarzeń',
   'Український переклад': 'Tłumaczenie ukraińskie',
-  'Оригінал наданого тексту': 'Oryginalny tekst',
+  'Опис події': 'Opis wydarzenia',
   'Уточнення:': 'Uściślenie:',
   Джерело: 'Źródło',
   'Подій не знайдено.': 'Nie znaleziono wydarzeń.',
